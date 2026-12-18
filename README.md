@@ -38,3 +38,7 @@ If you already run Styr outside of Home Assistant (for example with Docker Compo
 3. Add `https://github.com/sty-re/styr-homeassistant` with category **Integration**.
 4. Download **Styr** and restart Home Assistant.
 5. Go to **Settings → Devices & Services → Add Integration → Styr** and enter your Styr URL and an API key with scope `haushalt` (created in Styr under **Einstellungen → Kurzbefehle**).
+
+## License
+
+AGPL-3.0-or-later, like Styr itself. See [LICENSE](LICENSE).
