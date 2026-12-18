@@ -1,4 +1,8 @@
-# Styr for Home Assistant
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sty-re/styr-homeassistant/main/.github/symbol.svg" width="88" alt="Styr for Home Assistant">
+</p>
+
+<h1 align="center">Styr for Home Assistant</h1>
 
 This repository provides both the **Home Assistant App** and the **Home Assistant Custom Integration** for [Styr](https://github.com/sty-re/styr), a self-hosted household web app for shopping lists, pantry inventory, meal planning, and recipes.
 
