@@ -24,18 +24,19 @@ profile styr flags=(attach_disconnected, mediate_deleted) {
   network unix dgram,
   network netlink raw,
 
-  # S6-Overlay v3 and system binaries
-  /init ix,
-  /bin/** ix,
-  /sbin/** ix,
-  /usr/bin/** ix,
-  /usr/sbin/** ix,
-  /usr/libexec/** ix,
-  /usr/local/bin/** ix,
-  /package/** ix,
-  /command/** ix,
-  /run/{s6,s6-rc*,service}/** ix,
+  # S6-Overlay v3 and system binaries (scripts require read + inherit-exec: rix)
+  /init rix,
+  /bin/** rix,
+  /sbin/** rix,
+  /usr/bin/** rix,
+  /usr/sbin/** rix,
+  /usr/libexec/** rix,
+  /usr/local/bin/** rix,
+  /package/** rix,
+  /command/** rix,
+  /run/{s6,s6-rc*,service}/** rix,
   /run/{,**} rwk,
+  /var/run/{,**} rwk,
   /etc/s6-overlay/** rwix,
   /etc/services.d/** rwix,
   /etc/cont-init.d/** rwix,
@@ -43,23 +44,27 @@ profile styr flags=(attach_disconnected, mediate_deleted) {
 
   # Runtime devices, shared memory (PostgreSQL), and temporary files
   /dev/tty rw,
-  /dev/shm/{,**} rwk,
+  /dev/shm/{,**} mrwk,
   /tmp/{,**} rwk,
 
-  # System libraries, config, and proc/sys reads
+  # System libraries, bashio, PostgreSQL 18, config, and proc/sys reads
   /etc/{,**} r,
   /usr/share/{,**} r,
-  /usr/lib/postgresql18/** mr,
+  /usr/local/lib/{,**} r,
+  /usr/lib/{,**} mr,
+  /usr/lib/bashio/{,**} rix,
+  /usr/lib/postgresql18/bin/** rix,
+  /usr/lib/postgresql18/{,**} mr,
   /proc/{,**} r,
   /sys/devices/system/cpu/{,**} r,
   /sys/fs/cgroup/{,**} r,
 
-  # Styr application files
-  /app/{,**} r,
+  # Styr application files (mr for native Node addons such as sharp/libvips)
+  /app/{,**} mr,
 
   # Persistent app data (PostgreSQL cluster, secrets, backup dumps, options.json)
   /data/{,**} rwk,
 
   # Home Assistant config directory (optional custom_components/styr installation)
-  /config/{,**} rw,
+  /config/{,**} rwk,
 }
