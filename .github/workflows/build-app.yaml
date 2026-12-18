@@ -1,0 +1,152 @@
+name: Build and publish Styr app
+
+# Builds the Styr Home Assistant app natively for amd64 and aarch64 using
+# Home Assistant's composable builder actions (no QEMU emulation) and publishes
+# a unified multi-arch OCI manifest to ghcr.io/subnet-zero/styr-homeassistant.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "styr/**"
+      - "custom_components/styr/**"
+      - ".github/workflows/build-app.yaml"
+  pull_request:
+    paths:
+      - "styr/**"
+      - "custom_components/styr/**"
+      - ".github/workflows/build-app.yaml"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      styr_image:
+        description: "Upstream Styr image reference (defaults to ghcr.io/subnet-zero/styr:<app-version>)"
+        required: false
+        default: ""
+      push:
+        description: "Push built images and multi-arch manifest to GHCR"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: styr-homeassistant
+  ARCHITECTURES: '["amd64", "aarch64"]'
+
+jobs:
+  lint:
+    name: Lint app config and Dockerfile
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Lint Home Assistant app configuration
+        uses: frenck/action-app-linter@v3
+        with:
+          path: "./styr"
+
+      - name: Lint Dockerfile with hadolint
+        uses: hadolint/hadolint-action@v3.3.0
+        with:
+          dockerfile: styr/Dockerfile
+
+  prepare:
+    name: Prepare build matrix
+    needs: lint
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      version: ${{ steps.meta.outputs.version }}
+      styr_image: ${{ steps.meta.outputs.styr_image }}
+      should_push: ${{ steps.meta.outputs.should_push }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Read app metadata
+        id: meta
+        run: |
+          version="$(python3 -c 'import yaml; print(yaml.safe_load(open("styr/config.yaml"))["version"])')"
+          styr_image="${{ inputs.styr_image }}"
+          if [[ -z "${styr_image}" ]]; then
+            styr_image="ghcr.io/subnet-zero/styr:${version}"
+          fi
+          should_push="false"
+          if [[ "${{ github.event_name }}" == "release" ]] || [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ]]; then
+            should_push="true"
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.push }}" == "true" ]]; then
+            should_push="true"
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "styr_image=${styr_image}" >> "${GITHUB_OUTPUT}"
+          echo "should_push=${should_push}" >> "${GITHUB_OUTPUT}"
+
+      - name: Prepare multi-arch build matrix
+        id: matrix
+        uses: home-assistant/builder/actions/prepare-multi-arch-matrix@2026.09.0
+        with:
+          architectures: ${{ env.ARCHITECTURES }}
+          image-name: ${{ env.IMAGE_NAME }}
+
+  build:
+    name: Build (${{ matrix.arch }})
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Build and push single-arch image
+        uses: home-assistant/builder/actions/build-image@2026.09.0
+        with:
+          arch: ${{ matrix.arch }}
+          build-args: |
+            STYR_IMAGE=${{ needs.prepare.outputs.styr_image }}
+            BUILD_ARCH=${{ matrix.arch }}
+            BUILD_VERSION=${{ needs.prepare.outputs.version }}
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          context: "."
+          file: "styr/Dockerfile"
+          image: ${{ matrix.image }}
+          image-tags: |
+            ${{ needs.prepare.outputs.version }}
+            latest
+          push: ${{ needs.prepare.outputs.should_push }}
+          skip-existing: ${{ needs.prepare.outputs.version }}
+          version: ${{ needs.prepare.outputs.version }}
+
+  manifest:
+    name: Publish multi-arch manifest
+    needs: [prepare, build]
+    if: needs.prepare.outputs.should_push == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    steps:
+      - name: Publish multi-arch manifest
+        uses: home-assistant/builder/actions/publish-multi-arch-manifest@2026.09.0
+        with:
+          architectures: ${{ env.ARCHITECTURES }}
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          image-name: ${{ env.IMAGE_NAME }}
+          image-tags: |
+            ${{ needs.prepare.outputs.version }}
+            latest
+          skip-existing: ${{ needs.prepare.outputs.version }}

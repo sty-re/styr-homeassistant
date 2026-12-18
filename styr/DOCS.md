@@ -1,0 +1,73 @@
+# Styr — Home Assistant App
+
+**Styr** is a self-hosted household web app for managing your shopping list, pantry inventory, meal plan, and recipes. This Home Assistant app runs Styr together with its own managed PostgreSQL 18 database inside a single container.
+
+## Getting Started
+
+1. Install and start the **Styr** app.
+2. On first start, the app automatically:
+   - Generates a random PostgreSQL password and Web Push VAPID keys in `/data/secrets/`.
+   - Initializes PostgreSQL 18 under `/data/postgres` and applies all Styr database migrations.
+   - Generates a scoped (`haushalt`) API key for Home Assistant and publishes a Supervisor discovery message.
+   - Copies the bundled `styr` custom integration into `/config/custom_components/styr` (when `install_integration` is enabled).
+3. Click **Open Web UI** (or **Styr** in the Home Assistant sidebar). Home Assistant Ingress signs you in automatically using your Home Assistant user account.
+4. **First-time integration setup:** If `install_integration` is enabled (the default), **restart Home Assistant once** after the app starts for the first time so Home Assistant loads `/config/custom_components/styr`. Afterward, open **Settings → Devices & Services** and confirm the auto-discovered **Styr** integration with one click.
+
+> **Using HACS instead?** If you prefer to manage the `styr` integration through HACS, disable `install_integration` in the app configuration before starting (or anytime afterward).
+
+## Direct Access (iPhone Home-Screen App & Web Push)
+
+By default, Styr is only reachable through Home Assistant Ingress and exposes no host port. This is enough for desktop browsers and quick access inside the Home Assistant Companion App.
+
+However, **enabling direct access is worth it** if you want:
+
+- **The iPhone / iPad home-screen PWA:** iOS only allows installing Styr via Safari's **Add to Home Screen** when Styr is served at its own origin (not inside Home Assistant's Ingress iframe).
+- **Web Push notifications:** Morning meal reminders and cooking timer alerts require a standalone HTTPS origin (and on iOS, an installed home-screen PWA).
+- **Dedicated barcode scan stations** (`/vorrat/station`) or **Apple Shortcuts / Siri** calling `/api/liste` directly.
+
+### How to enable direct access
+
+1. In the app's **Configuration → Network** section, assign a host port to `3000/tcp` (for example `3000`).
+2. Place an **HTTPS reverse proxy** (such as Caddy, Nginx Proxy Manager, Traefik, or Tailscale Serve) in front of `http://<home-assistant-ip>:3000`.
+3. Ensure your reverse proxy forwards `X-Forwarded-Proto: https` and `X-Forwarded-Host: <your-domain>`.
+   - When those headers are forwarded, **leave `origin` empty** so Styr derives the request origin dynamically — this allows both Home Assistant Ingress and direct HTTPS access to work side by side.
+   - Only set the `origin` option if your reverse proxy does not forward `X-Forwarded-Proto` and `X-Forwarded-Host` (note that pinning `origin` to a different host than Home Assistant can cause SvelteKit CSRF rejections on Ingress form submissions).
+4. For signing in outside Ingress (on the iPhone home-screen app), either keep `local_accounts` enabled (`auto` or `on`) or configure OIDC (`oidc_issuer` and `oidc_client_id`).
+
+## Configuration Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `household_name` | `""` | Optional household name exposed via `/api/v1/info` (`HAUSHALT_NAME`). |
+| `ha_ingress_registration` | `all` | `all` (`HA_INGRESS_ANMELDUNG=alle`) auto-creates a Styr account for every Home Assistant user opening Ingress; `invited` (`eingeladen`) restricts new Ingress accounts to invited users. |
+| `local_accounts` | `auto` | `auto` lets Styr enable local accounts unless OIDC is configured; `on` / `off` force `LOKALE_KONTEN=an` / `aus`. |
+| `origin` | *(unset)* | Optional fixed `ORIGIN` URL (e.g. `https://styr.example.com`). Leave unset when using standard reverse-proxy headers. |
+| `vapid_subject` | *(unset)* | Optional `VAPID_SUBJECT` contact (e.g. `mailto:admin@example.com`). Defaults to `origin` if HTTPS, otherwise `https://sty.re`. |
+| `open_food_facts` | `false` | Enables barcode lookup on Open Food Facts (`OPEN_FOOD_FACTS=an`). |
+| `open_food_facts_contact` | *(unset)* | Optional contact string sent to Open Food Facts (`OFF_KONTAKT`). |
+| `oidc_issuer` | *(unset)* | OpenID Connect provider issuer URL (`OIDC_ISSUER`). |
+| `oidc_client_id` | *(unset)* | OpenID Connect client ID (`OIDC_CLIENT_ID`). |
+| `oidc_client_secret` | *(unset)* | Optional OpenID Connect client secret (`OIDC_CLIENT_SECRET`); omit for public PKCE clients. |
+| `oidc_name` | *(unset)* | Label for the SSO button (`OIDC_NAME`, default `SSO`). |
+| `oidc_scopes` | *(unset)* | Space-separated OIDC scopes (`OIDC_SCOPES`, must contain `openid`). |
+| `oidc_registration` | *(unset)* | `invited` (`eingeladen`) or `all` (`alle`) for `OIDC_ANMELDUNG`. |
+| `oidc_groups` | *(unset)* | Comma-separated allowed OIDC groups (`OIDC_GRUPPEN`). |
+| `oidc_emails` | *(unset)* | Comma-separated allowed OIDC emails or `@domain` entries (`OIDC_EMAILS`). |
+| `install_integration` | `true` | Copies bundled `custom_components/styr` into `/config/custom_components/styr` when missing or older. |
+| `log_level` | `info` | Verbosity of app logs (`trace`, `debug`, `info`, `notice`, `warning`, `error`, `fatal`). |
+
+## Backups and Restore
+
+This app uses Home Assistant's **hot backup** lifecycle (`backup_pre` and `backup_post`) to guarantee a transactionally consistent PostgreSQL 18 backup without stopping Styr:
+
+1. Before Home Assistant archives `/data`, `styr-backup-pre` runs `pg_dump --format=custom` into `/data/backup/styr.dump` (including all recipe and product images stored in PostgreSQL).
+2. Home Assistant backs up `/data` (including `/data/backup/styr.dump` and `/data/secrets/`).
+3. After archiving completes, `styr-backup-post` removes `/data/backup/styr.dump` to reclaim disk space.
+4. On **restore**, if `/data/backup/styr.dump` is present in `/data`, the app initializes a fresh PostgreSQL 18 cluster, restores the dump atomically via `pg_restore --single-transaction`, removes the dump file, and runs any pending migrations. If a backup was created while the app was stopped, PostgreSQL starts directly from the cleanly shut-down `/data/postgres` cluster.
+
+## Permissions and Security
+
+- **Minimal Supervisor access:** Neither `hassio_api` nor `homeassistant_api` is requested. The app only uses the built-in Supervisor self-info and discovery endpoints permitted for its `styr` discovery service.
+- **Home Assistant config mapping (`homeassistant_config`, read-write):** Requested solely so the optional `install_integration` feature can place `custom_components/styr` into `/config/custom_components/styr`. Nothing else in `/config` is read or modified.
+- **AppArmor:** Ships with a dedicated AppArmor profile (`apparmor.txt`) confining PostgreSQL, Node.js, and s6-overlay to required paths and capabilities.
+- **Discovery API key rotation:** The integration API key is persisted in `/data/secrets/discovery_api_key`. If it is ever revoked in Styr, restarting the app automatically generates a replacement key and re-publishes discovery so Home Assistant updates the integration transparently.
