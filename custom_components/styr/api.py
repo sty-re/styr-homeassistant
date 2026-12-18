@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 import json
 import logging
 from typing import Any
@@ -429,7 +429,11 @@ class StyrApiClient:
         except (aiohttp.ClientError, TimeoutError) as err:
             raise StyrConnectionError(f"Error fetching recipe image: {err}") from err
 
-    async def async_stream_events(self) -> AsyncIterator[StyrSseEvent]:
+    async def async_stream_events(
+        self,
+        *,
+        on_connected: Callable[[], None] | None = None,
+    ) -> AsyncIterator[StyrSseEvent]:
         """Subscribe to GET /api/v1/ereignisse and yield parsed SSE events."""
         timeout = aiohttp.ClientTimeout(
             total=None,
@@ -444,6 +448,8 @@ class StyrApiClient:
                 timeout=timeout,
             ) as response:
                 await self._raise_for_status(response)
+                if on_connected is not None:
+                    on_connected()
                 event_name: str | None = None
                 data_lines: list[str] = []
 
