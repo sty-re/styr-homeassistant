@@ -1,0 +1,10 @@
+language: "de"
+intents:
+  StyrWhatsForDinner:
+    data:
+      - sentences:
+          - "was (gibt es|gibts|gibt's) heute [abend|mittags] zu essen"
+          - "was (essen|kochen) wir heute [abend|mittags]"
+          - "was steht heute auf dem essensplan"
+          - "was ist heute [zum essen] geplant"
+          - "welches gericht gibt es heute"

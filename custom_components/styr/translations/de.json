@@ -1,0 +1,426 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit Styr verbinden",
+        "description": "Gib die Adresse deiner Styr-Instanz und einen API-Schlüssel mit dem Bereich „Haushalt“ ein (in Styr unter Einstellungen › Kurzbefehle anlegen).",
+        "data": {
+          "url": "Adresse (URL)",
+          "api_key": "API-Schlüssel"
+        },
+        "data_description": {
+          "url": "Basisadresse deiner Styr-Instanz, z. B. http://styr.local:3000",
+          "api_key": "Schlüssel beginnend mit styr_ (Bereich: haushalt)"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Styr-App gefunden",
+        "description": "Möchtest du {name} unter {url} einrichten?"
+      },
+      "reauth_confirm": {
+        "title": "Styr erneut anmelden",
+        "description": "Der API-Schlüssel für {url} wurde abgewiesen oder hat nicht den Bereich „Haushalt“. Erstelle einen neuen Schlüssel unter Einstellungen › Kurzbefehle und gib ihn hier ein.",
+        "data": {
+          "api_key": "API-Schlüssel"
+        }
+      },
+      "reconfigure": {
+        "title": "Styr neu einrichten",
+        "description": "Aktualisiere Adresse oder API-Schlüssel deiner Styr-Instanz.",
+        "data": {
+          "url": "Adresse (URL)",
+          "api_key": "API-Schlüssel"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zu Styr fehlgeschlagen. Prüfe Adresse und Netzwerk.",
+      "invalid_auth": "Ungültiger API-Schlüssel.",
+      "insufficient_scope": "Dieser Schlüssel gilt nur für die Einkaufsliste (Bereich „liste“). Bitte einen Schlüssel mit Bereich „haushalt“ verwenden.",
+      "invalid_url": "Bitte eine gültige http://- oder https://-Adresse eingeben.",
+      "unknown": "Unerwarteter Fehler."
+    },
+    "abort": {
+      "already_configured": "Diese Styr-Instanz ist bereits eingerichtet.",
+      "cannot_connect": "Verbindung zur gefundenen Styr-Instanz fehlgeschlagen.",
+      "invalid_auth": "Ungültiger API-Schlüssel in den Erkennungsdaten.",
+      "insufficient_scope": "Der erkannte API-Schlüssel hat nicht den Bereich „haushalt“.",
+      "reauth_successful": "Erneute Anmeldung erfolgreich.",
+      "reconfigure_successful": "Konfiguration erfolgreich aktualisiert.",
+      "wrong_instance": "Der angegebene Styr-Server gehört zu einem anderen Haushalt."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Styr-Optionen",
+        "data": {
+          "expiring_soon_days": "Zeitraum für „Bald ablaufend“ (Tage)",
+          "meal_plan_days": "Essensplan-Vorschau (Tage)",
+          "polling_interval": "Abrufintervall bei Ausfall des Live-Streams (Sekunden)"
+        },
+        "data_description": {
+          "expiring_soon_days": "Anzahl Tage im Voraus, die im Sensor „Bald ablaufend“ gezählt werden.",
+          "meal_plan_days": "Zeitraum für den Essensplan und den Knopf „Fehlende Zutaten auf die Liste“.",
+          "polling_interval": "Abrufintervall als Rückfall, solange der Ereignisstrom nicht verbunden ist."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "expires_today": {
+        "name": "Läuft heute ab"
+      },
+      "sse_connected": {
+        "name": "Live-Verbindung"
+      }
+    },
+    "button": {
+      "add_missing_ingredients": {
+        "name": "Fehlende Zutaten für Essensplan auf die Liste"
+      }
+    },
+    "calendar": {
+      "meal_plan": {
+        "name": "Essensplan"
+      }
+    },
+    "event": {
+      "station_scan": {
+        "name": "Stations-Scan",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "einraeumen": "Eingeräumt",
+              "entnehmen": "Entnommen"
+            }
+          }
+        }
+      },
+      "cooking_timer_finished": {
+        "name": "Kochtimer abgelaufen",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "finished": "Abgelaufen"
+            }
+          }
+        }
+      },
+      "stock_below_minimum": {
+        "name": "Bestand unter Mindestmenge",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "below_minimum": "Unter Mindestmenge"
+            }
+          }
+        }
+      }
+    },
+    "image": {
+      "todays_recipe_image": {
+        "name": "Heutiges Rezeptfoto"
+      }
+    },
+    "sensor": {
+      "shopping_list_items": {
+        "name": "Offene Posten auf der Liste"
+      },
+      "stock_restock_needed": {
+        "name": "Braucht Nachschub"
+      },
+      "expiring_soon": {
+        "name": "Läuft bald ab"
+      },
+      "todays_meal": {
+        "name": "Heutiges Essen"
+      },
+      "recipes_count": {
+        "name": "Rezepte"
+      },
+      "meal_plan_missing_ingredients": {
+        "name": "Fehlende Essensplan-Zutaten"
+      },
+      "stock_incoming": {
+        "name": "Noch einzuräumen"
+      },
+      "active_cooking_sessions": {
+        "name": "Aktive Kochsitzungen"
+      }
+    },
+    "todo": {
+      "shopping_list": {
+        "name": "Einkaufsliste"
+      }
+    }
+  },
+  "selector": {
+    "stock_action": {
+      "options": {
+        "einraeumen": "Einräumen",
+        "entnehmen": "Entnehmen"
+      }
+    },
+    "stock_location": {
+      "options": {
+        "hwr": "Hauswirtschaftsraum",
+        "kueche": "Küche",
+        "tiefkuehler": "Tiefkühler",
+        "sonstiges": "Sonstiges"
+      }
+    }
+  },
+  "services": {
+    "add_item": {
+      "name": "Posten auf die Einkaufsliste setzen",
+      "description": "Fügt einen Posten zur Styr-Einkaufsliste hinzu.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr-Instanz",
+          "description": "Ziel-Eintrag (optional, wenn nur eine Styr-Instanz eingerichtet ist)."
+        },
+        "text": {
+          "name": "Freitext-Eingabe",
+          "description": "Natürliche Eingabe wie „2 l Milch von ALDI“."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Strukturierter Produktname (Alternative zur Freitext-Eingabe)."
+        },
+        "amount": {
+          "name": "Menge",
+          "description": "Numerische Menge."
+        },
+        "unit": {
+          "name": "Einheit",
+          "description": "Einheit wie l, g, kg oder Stück."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Optionale Notiz zum Posten."
+        },
+        "allow_duplicate": {
+          "name": "Doppelte zulassen",
+          "description": "Bei „Aus“ wird kein zweiter Posten angelegt, falls das Lebensmittel bereits offen auf der Liste steht."
+        }
+      }
+    },
+    "book_stock": {
+      "name": "Vorrat buchen",
+      "description": "Räumt Vorrat über das Chargen-Journal ein oder entnimmt ihn.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr-Instanz",
+          "description": "Ziel-Eintrag."
+        },
+        "action": {
+          "name": "Aktion",
+          "description": "Einräumen oder entnehmen."
+        },
+        "amount": {
+          "name": "Menge",
+          "description": "Zu buchende Menge (positiv mit Aktion oder mit Vorzeichen)."
+        },
+        "stock_id": {
+          "name": "Vorrats-ID",
+          "description": "UUID einer bestehenden Vorratszeile."
+        },
+        "food_id": {
+          "name": "Lebensmittel-ID",
+          "description": "UUID des Lebensmittels."
+        },
+        "name": {
+          "name": "Lebensmittel",
+          "description": "Name des Lebensmittels."
+        },
+        "unit": {
+          "name": "Einheit",
+          "description": "Optionale Einheit."
+        },
+        "location": {
+          "name": "Lagerort",
+          "description": "Lagerort im Haushalt."
+        },
+        "best_before": {
+          "name": "Haltbar bis",
+          "description": "Optionales Mindesthaltbarkeitsdatum (JJJJ-MM-TT)."
+        },
+        "idempotency_key": {
+          "name": "Idempotenzschlüssel",
+          "description": "Optionaler Schlüssel, damit dieselbe Buchung nur einmal ausgeführt wird."
+        }
+      }
+    },
+    "undo_booking": {
+      "name": "Vorratsbuchung rückgängig machen",
+      "description": "Nimmt eine bestimmte Buchung oder die letzte offene Buchung innerhalb von 10 Minuten zurück.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr-Instanz",
+          "description": "Ziel-Eintrag."
+        },
+        "booking_id": {
+          "name": "Buchungs-ID",
+          "description": "Optionale UUID der zurückzunehmenden Buchung."
+        }
+      }
+    },
+    "plan_meal": {
+      "name": "Essen planen",
+      "description": "Plant ein Rezept oder Freitext-Essen im Styr-Essensplan.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr-Instanz",
+          "description": "Ziel-Eintrag."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Tag im Format JJJJ-MM-TT."
+        },
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "UUID eines Styr-Rezepts."
+        },
+        "free_text": {
+          "name": "Freitext",
+          "description": "Bezeichnung, wenn kein Rezept verknüpft wird."
+        }
+      }
+    },
+    "add_missing_to_list": {
+      "name": "Fehlende Zutaten auf die Liste setzen",
+      "description": "Setzt fehlende Zutaten für den Essensplan oder ein Rezept auf die Einkaufsliste.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr-Instanz",
+          "description": "Ziel-Eintrag."
+        },
+        "start_date": {
+          "name": "Von",
+          "description": "Starttag (Standard: heute)."
+        },
+        "end_date": {
+          "name": "Bis",
+          "description": "Endtag (Standard: +6 Tage)."
+        },
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "Optionale Rezept-UUID für fehlende Zutaten eines einzelnen Rezepts."
+        }
+      }
+    },
+    "get_stock": {
+      "name": "Vorrat abrufen",
+      "description": "Liefert den aktuellen Vorratsbestand aus Styr.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr-Instanz",
+          "description": "Ziel-Eintrag."
+        },
+        "restock_only": {
+          "name": "Nur Nachschubbedarf",
+          "description": "Nur Lebensmittel zurückgeben, die Nachschub brauchen."
+        }
+      }
+    },
+    "get_meal_plan": {
+      "name": "Essensplan abrufen",
+      "description": "Liefert geplante Mahlzeiten und den Zutatenbedarf für einen Zeitraum.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr-Instanz",
+          "description": "Ziel-Eintrag."
+        },
+        "start_date": {
+          "name": "Von",
+          "description": "Starttag (Standard: heute)."
+        },
+        "end_date": {
+          "name": "Bis",
+          "description": "Endtag (Standard: +6 Tage)."
+        }
+      }
+    },
+    "get_recipes": {
+      "name": "Rezepte abrufen",
+      "description": "Liefert alle Rezepte oder die Details eines einzelnen Rezepts.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr-Instanz",
+          "description": "Ziel-Eintrag."
+        },
+        "recipe_id": {
+          "name": "Rezept-ID",
+          "description": "Optionale Rezept-UUID für Zutaten und Anleitung."
+        }
+      }
+    },
+    "get_today": {
+      "name": "Tagesüberblick abrufen",
+      "description": "Liefert die Heute-Übersicht aus Styr mit heutigem Essen, fehlenden Zutaten und ablaufenden Lebensmitteln.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr-Instanz",
+          "description": "Ziel-Eintrag."
+        }
+      }
+    }
+  },
+  "issues": {
+    "auth_failed": {
+      "title": "Styr-API-Schlüssel für {name} abgewiesen",
+      "description": "Styr unter {url} hat den hinterlegten API-Schlüssel abgewiesen. Bitte melde die Styr-Integration mit einem gültigen Schlüssel aus Einstellungen › Kurzbefehle neu an."
+    },
+    "auth_failed_scope": {
+      "title": "Styr-API-Schlüssel für {name} hat zu geringe Rechte",
+      "description": "Der API-Schlüssel für Styr unter {url} gilt nur für die Einkaufsliste („liste“). Lege unter Einstellungen › Kurzbefehle einen Schlüssel mit Bereich „haushalt“ an und melde die Integration neu an."
+    },
+    "instance_unreachable": {
+      "title": "Styr-Instanz {name} nicht erreichbar",
+      "description": "Home Assistant konnte Styr unter {url} mehrfach nicht erreichen. Prüfe, ob Styr läuft und im Netzwerk erreichbar ist."
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Der Styr-API-Schlüssel wurde abgewiesen."
+    },
+    "insufficient_scope": {
+      "message": "Dem Styr-API-Schlüssel fehlt der Bereich „haushalt“."
+    },
+    "cannot_connect": {
+      "message": "Verbindung zur Styr-Instanz fehlgeschlagen."
+    },
+    "api_error": {
+      "message": "Styr hat einen Fehler gemeldet: {error}"
+    },
+    "invalid_input": {
+      "message": "Ungültige Eingabe."
+    },
+    "item_not_found": {
+      "message": "Der angegebene Einkaufsposten wurde nicht gefunden."
+    },
+    "entry_not_found": {
+      "message": "Der angegebene Styr-Eintrag wurde nicht gefunden."
+    },
+    "entry_not_loaded": {
+      "message": "Keine aktive Styr-Instanz geladen."
+    },
+    "entry_id_required": {
+      "message": "Es sind mehrere Styr-Instanzen eingerichtet; bitte entry_id angeben."
+    },
+    "add_item_missing_name": {
+      "message": "Bitte „text“ oder „name“ angeben."
+    },
+    "invalid_amount": {
+      "message": "Die Menge darf nicht 0 sein."
+    },
+    "book_stock_missing_target": {
+      "message": "Bitte „stock_id“, „food_id“ oder „name“ angeben."
+    },
+    "plan_meal_missing_target": {
+      "message": "Bitte „recipe_id“ oder „free_text“ angeben."
+    }
+  }
+}

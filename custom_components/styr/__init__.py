@@ -2,22 +2,29 @@
 
 from __future__ import annotations
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_API_KEY, CONF_URL
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util.hass_dict import HassKey
 
 from .api import StyrApiClient
 from .const import DOMAIN, PLATFORMS
 from .coordinator import StyrConfigEntry, StyrCoordinator
+from .intent import async_register_assist_sentences
 from .repairs import clear_entry_issues
+from .services import async_setup_services
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
+_KEY_ASSIST_UNSUB: HassKey[CALLBACK_TYPE] = HassKey(f"{DOMAIN}_assist_unsub")
+
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Set up the Styr component."""
+    """Set up the Styr component and register domain actions."""
+    async_setup_services(hass)
     return True
 
 
@@ -34,6 +41,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: StyrConfigEntry) -> bool
     entry.runtime_data = coordinator
     coordinator.async_start_sse()
 
+    if _KEY_ASSIST_UNSUB not in hass.data:
+        unsub = async_register_assist_sentences(hass)
+        if unsub is not None:
+            hass.data[_KEY_ASSIST_UNSUB] = unsub
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -41,7 +53,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: StyrConfigEntry) -> bool
 async def async_unload_entry(hass: HomeAssistant, entry: StyrConfigEntry) -> bool:
     """Unload a Styr config entry."""
     await entry.runtime_data.async_stop_sse()
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+    remaining_loaded = [
+        other
+        for other in hass.config_entries.async_entries(DOMAIN)
+        if other.entry_id != entry.entry_id and other.state is ConfigEntryState.LOADED
+    ]
+    if unload_ok and not remaining_loaded and _KEY_ASSIST_UNSUB in hass.data:
+        unsub = hass.data.pop(_KEY_ASSIST_UNSUB)
+        unsub()
+
+    return unload_ok
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: StyrConfigEntry) -> None:

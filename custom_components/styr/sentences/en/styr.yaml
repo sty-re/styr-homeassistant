@@ -1,0 +1,9 @@
+language: "en"
+intents:
+  StyrWhatsForDinner:
+    data:
+      - sentences:
+          - "what('s| is) for (dinner|lunch) today"
+          - "what are we (eating|having|cooking) [for dinner] today"
+          - "what('s| is) on the meal plan today"
+          - "what meal is planned [for] today"

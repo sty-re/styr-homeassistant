@@ -1,0 +1,426 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Styr",
+        "description": "Enter the URL of your Styr instance and an API key with the 'haushalt' scope (created in Styr under Settings > Shortcuts).",
+        "data": {
+          "url": "URL",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "url": "Base URL of your Styr instance, e.g. http://styr.local:3000",
+          "api_key": "Bearer key starting with styr_ (scope: haushalt)"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Discovered Styr app",
+        "description": "Do you want to set up {name} at {url}?"
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Styr",
+        "description": "The API key for {url} was rejected or does not have the required 'haushalt' scope. Create a new key in Styr under Settings > Shortcuts and enter it below.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Styr",
+        "description": "Update the URL or API key for your Styr instance.",
+        "data": {
+          "url": "URL",
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to Styr. Check the URL and network.",
+      "invalid_auth": "Invalid API key.",
+      "insufficient_scope": "This API key only has 'liste' scope. Please create a key with 'haushalt' scope.",
+      "invalid_url": "Please enter a valid http:// or https:// URL.",
+      "unknown": "Unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This Styr instance is already configured.",
+      "cannot_connect": "Failed to connect to the discovered Styr instance.",
+      "invalid_auth": "Invalid API key in discovery payload.",
+      "insufficient_scope": "The discovered API key lacks the required 'haushalt' scope.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "Reconfiguration was successful.",
+      "wrong_instance": "The entered Styr server belongs to a different household instance."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Styr options",
+        "data": {
+          "expiring_soon_days": "Expiring soon window (days)",
+          "meal_plan_days": "Meal plan horizon (days)",
+          "polling_interval": "Fallback polling interval (seconds)"
+        },
+        "data_description": {
+          "expiring_soon_days": "Number of days ahead to include in the 'Expiring soon' sensor.",
+          "meal_plan_days": "Number of days used for the meal plan window and 'Add missing ingredients' button.",
+          "polling_interval": "Polling interval used while the real-time event stream is disconnected."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "expires_today": {
+        "name": "Expires today"
+      },
+      "sse_connected": {
+        "name": "Live connection"
+      }
+    },
+    "button": {
+      "add_missing_ingredients": {
+        "name": "Add missing meal plan ingredients"
+      }
+    },
+    "calendar": {
+      "meal_plan": {
+        "name": "Meal plan"
+      }
+    },
+    "event": {
+      "station_scan": {
+        "name": "Station scan",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "einraeumen": "Stock in",
+              "entnehmen": "Stock out"
+            }
+          }
+        }
+      },
+      "cooking_timer_finished": {
+        "name": "Cooking timer finished",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "finished": "Finished"
+            }
+          }
+        }
+      },
+      "stock_below_minimum": {
+        "name": "Stock below minimum",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "below_minimum": "Below minimum"
+            }
+          }
+        }
+      }
+    },
+    "image": {
+      "todays_recipe_image": {
+        "name": "Today's recipe photo"
+      }
+    },
+    "sensor": {
+      "shopping_list_items": {
+        "name": "Shopping list items"
+      },
+      "stock_restock_needed": {
+        "name": "Restock needed"
+      },
+      "expiring_soon": {
+        "name": "Expiring soon"
+      },
+      "todays_meal": {
+        "name": "Today's meal"
+      },
+      "recipes_count": {
+        "name": "Recipes"
+      },
+      "meal_plan_missing_ingredients": {
+        "name": "Missing meal plan ingredients"
+      },
+      "stock_incoming": {
+        "name": "Unpacked purchases"
+      },
+      "active_cooking_sessions": {
+        "name": "Active cooking sessions"
+      }
+    },
+    "todo": {
+      "shopping_list": {
+        "name": "Shopping list"
+      }
+    }
+  },
+  "selector": {
+    "stock_action": {
+      "options": {
+        "einraeumen": "Stock in",
+        "entnehmen": "Stock out"
+      }
+    },
+    "stock_location": {
+      "options": {
+        "hwr": "Utility room",
+        "kueche": "Kitchen",
+        "tiefkuehler": "Freezer",
+        "sonstiges": "Other"
+      }
+    }
+  },
+  "services": {
+    "add_item": {
+      "name": "Add shopping list item",
+      "description": "Adds an item to the Styr shopping list.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr instance",
+          "description": "Target Styr configuration entry (optional if only one is configured)."
+        },
+        "text": {
+          "name": "Free-text input",
+          "description": "Natural input like '2 l Milch von ALDI'."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Structured item name (alternative to free-text input)."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "Numeric quantity."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "Unit such as l, g, kg, or Stück."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Optional note attached to the item."
+        },
+        "allow_duplicate": {
+          "name": "Allow duplicate",
+          "description": "If false, skips adding when the food is already open on the list."
+        }
+      }
+    },
+    "book_stock": {
+      "name": "Book pantry stock",
+      "description": "Books stock in or out through Styr's batch journal.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr instance",
+          "description": "Target Styr configuration entry."
+        },
+        "action": {
+          "name": "Action",
+          "description": "Stock in (einraeumen) or stock out (entnehmen)."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "Quantity to book (positive with action, or signed without action)."
+        },
+        "stock_id": {
+          "name": "Stock ID",
+          "description": "UUID of an existing stock row."
+        },
+        "food_id": {
+          "name": "Food ID",
+          "description": "UUID of the food item."
+        },
+        "name": {
+          "name": "Food name",
+          "description": "Name of the food item."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "Optional unit."
+        },
+        "location": {
+          "name": "Location",
+          "description": "Storage location."
+        },
+        "best_before": {
+          "name": "Best before",
+          "description": "Optional expiration date (YYYY-MM-DD)."
+        },
+        "idempotency_key": {
+          "name": "Idempotency key",
+          "description": "Optional key ensuring the same booking is only applied once."
+        }
+      }
+    },
+    "undo_booking": {
+      "name": "Undo stock booking",
+      "description": "Reverts a specific stock booking or the most recent booking within 10 minutes.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr instance",
+          "description": "Target Styr configuration entry."
+        },
+        "booking_id": {
+          "name": "Booking ID",
+          "description": "Optional UUID of the booking to undo."
+        }
+      }
+    },
+    "plan_meal": {
+      "name": "Plan meal",
+      "description": "Plans a recipe or free-text meal on the Styr meal plan.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr instance",
+          "description": "Target Styr configuration entry."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Day to plan the meal for (YYYY-MM-DD)."
+        },
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "UUID of a Styr recipe."
+        },
+        "free_text": {
+          "name": "Free text",
+          "description": "Meal text when not linked to a recipe."
+        }
+      }
+    },
+    "add_missing_to_list": {
+      "name": "Add missing ingredients to list",
+      "description": "Adds missing meal plan or recipe ingredients to the shopping list.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr instance",
+          "description": "Target Styr configuration entry."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "First day of the range (defaults to today)."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "Last day of the range (defaults to +6 days)."
+        },
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "Optional recipe UUID to add missing ingredients for a single recipe."
+        }
+      }
+    },
+    "get_stock": {
+      "name": "Get pantry stock",
+      "description": "Returns the current pantry stock from Styr.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr instance",
+          "description": "Target Styr configuration entry."
+        },
+        "restock_only": {
+          "name": "Restock needed only",
+          "description": "Return only items that need restocking."
+        }
+      }
+    },
+    "get_meal_plan": {
+      "name": "Get meal plan",
+      "description": "Returns planned meals and ingredient needs for a date range.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr instance",
+          "description": "Target Styr configuration entry."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "First day of the range (defaults to today)."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "Last day of the range (defaults to +6 days)."
+        }
+      }
+    },
+    "get_recipes": {
+      "name": "Get recipes",
+      "description": "Returns all recipes or the full details of a single recipe.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr instance",
+          "description": "Target Styr configuration entry."
+        },
+        "recipe_id": {
+          "name": "Recipe ID",
+          "description": "Optional recipe UUID to fetch ingredients and instructions."
+        }
+      }
+    },
+    "get_today": {
+      "name": "Get today's overview",
+      "description": "Returns Styr's daily overview including today's meals, missing ingredients, and expiring stock.",
+      "fields": {
+        "entry_id": {
+          "name": "Styr instance",
+          "description": "Target Styr configuration entry."
+        }
+      }
+    }
+  },
+  "issues": {
+    "auth_failed": {
+      "title": "Styr API key rejected for {name}",
+      "description": "Styr at {url} rejected the configured API key. Please re-authenticate the Styr integration with a valid key from Settings > Shortcuts."
+    },
+    "auth_failed_scope": {
+      "title": "Styr API key has insufficient scope for {name}",
+      "description": "The API key for Styr at {url} only grants 'liste' access. Create a key with scope 'haushalt' under Settings > Shortcuts and re-authenticate the integration."
+    },
+    "instance_unreachable": {
+      "title": "Styr instance {name} is unreachable",
+      "description": "Home Assistant could not reach Styr at {url} across multiple attempts. Check that Styr is running and reachable on the network."
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "The Styr API key was rejected."
+    },
+    "insufficient_scope": {
+      "message": "The Styr API key lacks the required 'haushalt' scope."
+    },
+    "cannot_connect": {
+      "message": "Failed to connect to the Styr instance."
+    },
+    "api_error": {
+      "message": "Styr returned an error: {error}"
+    },
+    "invalid_input": {
+      "message": "Invalid input provided."
+    },
+    "item_not_found": {
+      "message": "The requested shopping list item was not found."
+    },
+    "entry_not_found": {
+      "message": "The specified Styr configuration entry does not exist."
+    },
+    "entry_not_loaded": {
+      "message": "No loaded Styr configuration entry is available."
+    },
+    "entry_id_required": {
+      "message": "Multiple Styr instances are configured; please specify entry_id."
+    },
+    "add_item_missing_name": {
+      "message": "Provide either 'text' or 'name' to add an item."
+    },
+    "invalid_amount": {
+      "message": "Amount must be non-zero."
+    },
+    "book_stock_missing_target": {
+      "message": "Provide 'stock_id', 'food_id', or 'name' to book stock."
+    },
+    "plan_meal_missing_target": {
+      "message": "Provide either 'recipe_id' or 'free_text' to plan a meal."
+    }
+  }
+}

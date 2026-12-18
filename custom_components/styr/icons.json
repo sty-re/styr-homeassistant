@@ -1,0 +1,104 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "expires_today": {
+        "default": "mdi:calendar-check",
+        "state": {
+          "on": "mdi:calendar-alert"
+        }
+      },
+      "sse_connected": {
+        "default": "mdi:lan-disconnect",
+        "state": {
+          "on": "mdi:lan-connect"
+        }
+      }
+    },
+    "button": {
+      "add_missing_ingredients": {
+        "default": "mdi:cart-plus"
+      }
+    },
+    "calendar": {
+      "meal_plan": {
+        "default": "mdi:calendar-text"
+      }
+    },
+    "event": {
+      "station_scan": {
+        "default": "mdi:barcode-scan"
+      },
+      "cooking_timer_finished": {
+        "default": "mdi:timer-alert-outline"
+      },
+      "stock_below_minimum": {
+        "default": "mdi:package-variant-minus"
+      }
+    },
+    "image": {
+      "todays_recipe_image": {
+        "default": "mdi:image-outline"
+      }
+    },
+    "sensor": {
+      "shopping_list_items": {
+        "default": "mdi:cart-outline"
+      },
+      "stock_restock_needed": {
+        "default": "mdi:package-variant-closed-remove"
+      },
+      "expiring_soon": {
+        "default": "mdi:calendar-clock"
+      },
+      "todays_meal": {
+        "default": "mdi:silverware-fork-knife"
+      },
+      "recipes_count": {
+        "default": "mdi:book-open-variant"
+      },
+      "meal_plan_missing_ingredients": {
+        "default": "mdi:playlist-remove"
+      },
+      "stock_incoming": {
+        "default": "mdi:package-down"
+      },
+      "active_cooking_sessions": {
+        "default": "mdi:pot-steam-outline"
+      }
+    },
+    "todo": {
+      "shopping_list": {
+        "default": "mdi:format-list-checks"
+      }
+    }
+  },
+  "services": {
+    "add_item": {
+      "service": "mdi:cart-plus"
+    },
+    "book_stock": {
+      "service": "mdi:package-variant"
+    },
+    "undo_booking": {
+      "service": "mdi:undo-variant"
+    },
+    "plan_meal": {
+      "service": "mdi:calendar-plus"
+    },
+    "add_missing_to_list": {
+      "service": "mdi:playlist-plus"
+    },
+    "get_stock": {
+      "service": "mdi:fridge-outline"
+    },
+    "get_meal_plan": {
+      "service": "mdi:calendar-week"
+    },
+    "get_recipes": {
+      "service": "mdi:book-open-page-variant"
+    },
+    "get_today": {
+      "service": "mdi:calendar-today"
+    }
+  }
+}
