@@ -1,0 +1,14 @@
+{
+  "domain": "styr",
+  "name": "Styr",
+  "after_dependencies": ["conversation", "intent"],
+  "codeowners": ["@subnet-zero"],
+  "config_flow": true,
+  "documentation": "https://github.com/subnet-zero/styr-homeassistant",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/subnet-zero/styr-homeassistant/issues",
+  "quality_scale": "platinum",
+  "requirements": [],
+  "version": "0.1.0"
+}
