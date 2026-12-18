@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       styr_image:
-        description: "Upstream Styr image reference (defaults to ghcr.io/subnet-zero/styr:<app-version>)"
+        description: "Upstream Styr image reference (defaults to ghcr.io/sty-re/styr:<app-version>)"
         required: false
         default: ""
       push:
@@ -77,7 +77,7 @@ jobs:
           version="$(python3 -c 'import yaml; print(yaml.safe_load(open("styr/config.yaml"))["version"])')"
           styr_image="${{ inputs.styr_image }}"
           if [[ -z "${styr_image}" ]]; then
-            styr_image="ghcr.io/subnet-zero/styr:${version}"
+            styr_image="ghcr.io/sty-re/styr:${version}"
           fi
           should_push="false"
           if [[ "${{ github.event_name }}" == "release" ]] || [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ]]; then
