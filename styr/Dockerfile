@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-ARG STYR_IMAGE=ghcr.io/subnet-zero/styr:0.1.0
+ARG STYR_IMAGE=ghcr.io/sty-re/styr:0.1.0
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24
 
 FROM ${STYR_IMAGE} AS styr
