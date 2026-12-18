@@ -24,9 +24,6 @@ map:
     path: /config
 backup_pre: /usr/local/bin/styr-backup-pre
 backup_post: /usr/local/bin/styr-backup-post
-backup_exclude:
-  - postgres
-  - postgres/**
 timeout: 30
 image: ghcr.io/subnet-zero/styr-homeassistant
 options:
