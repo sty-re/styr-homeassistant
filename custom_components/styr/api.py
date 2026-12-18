@@ -30,11 +30,11 @@ from .models import (
 _LOGGER = logging.getLogger(__name__)
 
 
-class _UnsetType:
+class UnsetType:
     """Sentinel distinguishing omitted parameters from explicit None."""
 
 
-UNSET = _UnsetType()
+UNSET = UnsetType()
 
 
 class StyrApiError(Exception):
@@ -225,26 +225,26 @@ class StyrApiClient:
         self,
         item_id: str,
         *,
-        name: str | _UnsetType = UNSET,
-        amount: float | None | _UnsetType = UNSET,
-        unit: str | None | _UnsetType = UNSET,
-        amount_text: str | _UnsetType = UNSET,
-        note: str | None | _UnsetType = UNSET,
-        completed: bool | _UnsetType = UNSET,
+        name: str | UnsetType = UNSET,
+        amount: float | None | UnsetType = UNSET,
+        unit: str | None | UnsetType = UNSET,
+        amount_text: str | UnsetType = UNSET,
+        note: str | None | UnsetType = UNSET,
+        completed: bool | UnsetType = UNSET,
     ) -> StyrShoppingItem:
         """Update a shopping list item via PATCH /api/v1/liste/{id}."""
         payload: dict[str, Any] = {}
-        if not isinstance(name, _UnsetType):
+        if not isinstance(name, UnsetType):
             payload["name"] = name
-        if not isinstance(amount, _UnsetType):
+        if not isinstance(amount, UnsetType):
             payload["menge"] = amount
-        if not isinstance(unit, _UnsetType):
+        if not isinstance(unit, UnsetType):
             payload["einheit"] = unit
-        if not isinstance(amount_text, _UnsetType):
+        if not isinstance(amount_text, UnsetType):
             payload["menge_text"] = amount_text
-        if not isinstance(note, _UnsetType):
+        if not isinstance(note, UnsetType):
             payload["notiz"] = note
-        if not isinstance(completed, _UnsetType):
+        if not isinstance(completed, UnsetType):
             payload["erledigt"] = completed
         data = await self._request_json("PATCH", f"/api/v1/liste/{item_id}", json_body=payload)
         return StyrShoppingItem.from_dict(data["posten"])
