@@ -182,9 +182,10 @@ class StyrApiClient:
         except (KeyError, TypeError, ValueError) as err:
             raise StyrConnectionError(f"Malformed /api/v1/info payload: {err}") from err
 
-    async def async_get_today(self) -> StyrToday:
+    async def async_get_today(self, *, expiring_days: int | None = None) -> StyrToday:
         """Fetch daily overview via GET /api/v1/heute."""
-        data = await self._request_json("GET", "/api/v1/heute")
+        params = {"tage": str(expiring_days)} if expiring_days is not None else None
+        data = await self._request_json("GET", "/api/v1/heute", params=params)
         try:
             return StyrToday.from_dict(data)
         except (KeyError, TypeError, ValueError) as err:
@@ -350,6 +351,27 @@ class StyrApiClient:
         if free_text is not None:
             payload["freitext"] = free_text
         data = await self._request_json("POST", "/api/v1/essensplan", json_body=payload)
+        return StyrMealPlanEntry.from_dict(data["eintrag"])
+
+    async def async_update_meal_plan_entry(
+        self,
+        entry_id: str,
+        *,
+        meal_date: str | UnsetType = UNSET,
+        recipe_id: str | UnsetType | None = UNSET,
+        free_text: str | UnsetType | None = UNSET,
+    ) -> StyrMealPlanEntry:
+        """Move or edit a planned meal via PATCH /api/v1/essensplan/{id}."""
+        payload: dict[str, Any] = {}
+        if not isinstance(meal_date, UnsetType):
+            payload["datum"] = meal_date
+        if not isinstance(recipe_id, UnsetType):
+            payload["rezept_id"] = recipe_id
+        if not isinstance(free_text, UnsetType):
+            payload["freitext"] = free_text
+        data = await self._request_json(
+            "PATCH", f"/api/v1/essensplan/{entry_id}", json_body=payload
+        )
         return StyrMealPlanEntry.from_dict(data["eintrag"])
 
     async def async_delete_meal_plan_entry(self, entry_id: str) -> str:

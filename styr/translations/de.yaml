@@ -6,7 +6,8 @@ configuration:
     name: Kontoanlage über Ingress
     description: >-
       Wer beim Öffnen über Home Assistant Ingress automatisch ein neues Styr-Konto erhält.
-      „all“ legt für jede Home-Assistant-Person ein Konto an; „invited“ erlaubt nur bestehende Konten oder Einladungen.
+      „invited“ (Standard) legt das erste Konto beim ersten Öffnen an und beschränkt weitere Konten auf Einladungen;
+      „all“ legt für jede Home-Assistant-Person automatisch ein Konto an.
   local_accounts:
     name: Lokale Konten (Benutzername/Passwort)
     description: >-
@@ -15,8 +16,7 @@ configuration:
   origin:
     name: Öffentliche Adresse (ORIGIN, optional)
     description: >-
-      Feste öffentliche Adresse (z. B. https://styr.example.com), falls ein Reverse-Proxy X-Forwarded-Proto und X-Forwarded-Host nicht weitergibt.
-      Leer lassen, wenn der Proxy diese Header setzt, damit Ingress und Direktzugriff gleichzeitig funktionieren.
+      Öffentliche Adresse für den Direktzugriff (z. B. https://styr.example.com). Wird auch für Einladungslinks genutzt und funktioniert parallel zu Home Assistant Ingress.
   vapid_subject:
     name: Web-Push-Kontakt (VAPID Subject)
     description: Optionale Kontaktadresse für Web Push (z. B. mailto:admin@example.com oder eine https://-Adresse). Standard ist die HTTPS-Adresse oder https://sty.re.

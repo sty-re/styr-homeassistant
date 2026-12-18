@@ -83,6 +83,7 @@ TODAY_PAYLOAD: dict[str, Any] = {
             "menge": 1,
             "einheit": "l",
             "ort": "kueche",
+            "ort_name": "Küche",
             "haltbar_bis": "2026-12-18",
             "tage_bis": 0,
         }
@@ -95,7 +96,7 @@ TODAY_PAYLOAD: dict[str, Any] = {
     "bald_dran": ["Butter"],
     "kochen": [
         {
-            "rezeptId": RECIPE_ID_1,
+            "rezept_id": RECIPE_ID_1,
             "titel": "Spaghetti Bolognese",
             "namen": ["Anna"],
             "schritt": 2,

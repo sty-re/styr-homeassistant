@@ -358,7 +358,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
     async def _handle_get_today(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
         try:
-            today = await coordinator.client.async_get_today()
+            today = await coordinator.client.async_get_today(
+                expiring_days=coordinator.expiring_soon_days
+            )
         except StyrApiError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,

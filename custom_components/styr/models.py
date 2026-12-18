@@ -128,6 +128,7 @@ class StyrExpiringItem:
     ort: str | None
     haltbar_bis: str
     tage_bis: int
+    ort_name: str | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> StyrExpiringItem:
@@ -139,13 +140,14 @@ class StyrExpiringItem:
             menge=float(data["menge"]),
             einheit=str(data["einheit"]),
             ort=str(data["ort"]) if data.get("ort") is not None else None,
+            ort_name=str(data["ort_name"]) if data.get("ort_name") is not None else None,
             haltbar_bis=str(data["haltbar_bis"]),
             tage_bis=int(data["tage_bis"]),
         )
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to JSON-compatible dict."""
-        return {
+        result: dict[str, Any] = {
             "vorrat_id": self.vorrat_id,
             "lebensmittel_id": self.lebensmittel_id,
             "name": self.name,
@@ -155,6 +157,9 @@ class StyrExpiringItem:
             "haltbar_bis": self.haltbar_bis,
             "tage_bis": self.tage_bis,
         }
+        if self.ort_name is not None:
+            result["ort_name"] = self.ort_name
+        return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,9 +213,9 @@ class StyrCookingSession:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> StyrCookingSession:
-        """Parse active cooking session (supports API's camelCase rezeptId)."""
+        """Parse active cooking session from GET /api/v1/heute."""
         return cls(
-            rezept_id=str(data.get("rezeptId") or data.get("rezept_id", "")),
+            rezept_id=str(data.get("rezept_id") or data.get("rezeptId", "")),
             titel=str(data["titel"]),
             namen=[str(n) for n in data.get("namen") or []],
             schritt=int(data["schritt"]),

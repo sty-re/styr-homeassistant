@@ -28,7 +28,7 @@ timeout: 30
 image: ghcr.io/subnet-zero/styr-homeassistant
 options:
   household_name: ""
-  ha_ingress_registration: all
+  ha_ingress_registration: invited
   local_accounts: auto
   open_food_facts: false
   install_integration: true

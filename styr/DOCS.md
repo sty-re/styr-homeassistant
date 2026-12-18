@@ -30,8 +30,7 @@ However, **enabling direct access is worth it** if you want:
 1. In the app's **Configuration → Network** section, assign a host port to `3000/tcp` (for example `3000`).
 2. Place an **HTTPS reverse proxy** (such as Caddy, Nginx Proxy Manager, Traefik, or Tailscale Serve) in front of `http://<home-assistant-ip>:3000`.
 3. Ensure your reverse proxy forwards `X-Forwarded-Proto: https` and `X-Forwarded-Host: <your-domain>`.
-   - When those headers are forwarded, **leave `origin` empty** so Styr derives the request origin dynamically — this allows both Home Assistant Ingress and direct HTTPS access to work side by side.
-   - Only set the `origin` option if your reverse proxy does not forward `X-Forwarded-Proto` and `X-Forwarded-Host` (note that pinning `origin` to a different host than Home Assistant can cause SvelteKit CSRF rejections on Ingress form submissions).
+   - You can also set the `origin` option (e.g. `https://styr.example.com`) so invite links created inside Ingress point to your direct URL. Styr validates Ingress CSRF against the forwarded Supervisor host, so both Ingress and direct HTTPS access work side by side even with a fixed `origin`.
 4. For signing in outside Ingress (on the iPhone home-screen app), either keep `local_accounts` enabled (`auto` or `on`) or configure OIDC (`oidc_issuer` and `oidc_client_id`).
 
 ## Configuration Options
@@ -39,9 +38,9 @@ However, **enabling direct access is worth it** if you want:
 | Option | Default | Description |
 | --- | --- | --- |
 | `household_name` | `""` | Optional household name exposed via `/api/v1/info` (`HAUSHALT_NAME`). |
-| `ha_ingress_registration` | `all` | `all` (`HA_INGRESS_ANMELDUNG=alle`) auto-creates a Styr account for every Home Assistant user opening Ingress; `invited` (`eingeladen`) restricts new Ingress accounts to invited users. |
+| `ha_ingress_registration` | `invited` | `invited` (`HA_INGRESS_ANMELDUNG=eingeladen`) automatically creates the first Styr account on first Ingress open and restricts additional accounts to invited users; `all` (`alle`) auto-creates a Styr account for every Home Assistant user opening Ingress. |
 | `local_accounts` | `auto` | `auto` lets Styr enable local accounts unless OIDC is configured; `on` / `off` force `LOKALE_KONTEN=an` / `aus`. |
-| `origin` | *(unset)* | Optional fixed `ORIGIN` URL (e.g. `https://styr.example.com`). Leave unset when using standard reverse-proxy headers. |
+| `origin` | *(unset)* | Optional public `ORIGIN` URL (e.g. `https://styr.example.com`). Used for direct access and shareable invite links; works alongside Home Assistant Ingress. |
 | `vapid_subject` | *(unset)* | Optional `VAPID_SUBJECT` contact (e.g. `mailto:admin@example.com`). Defaults to `origin` if HTTPS, otherwise `https://sty.re`. |
 | `open_food_facts` | `false` | Enables barcode lookup on Open Food Facts (`OPEN_FOOD_FACTS=an`). |
 | `open_food_facts_contact` | *(unset)* | Optional contact string sent to Open Food Facts (`OFF_KONTAKT`). |

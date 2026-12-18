@@ -51,6 +51,7 @@ async def test_info_and_today(
     """Test GET /api/v1/info and GET /api/v1/heute."""
     aioclient_mock.get(f"{BASE_URL}/api/v1/info", json=INFO_PAYLOAD)
     aioclient_mock.get(f"{BASE_URL}/api/v1/heute", json=TODAY_PAYLOAD)
+    aioclient_mock.get(f"{BASE_URL}/api/v1/heute?tage=5", json=TODAY_PAYLOAD)
 
     client = _client(hass)
     assert client.base_url == BASE_URL
@@ -65,6 +66,9 @@ async def test_info_and_today(
     assert today.essen_heute[0].name == "Spaghetti Bolognese"
     assert today.kochen[0].rezept_id == RECIPE_ID_1
     assert today.to_dict()["heute"] == "2026-12-18"
+
+    today_window = await client.async_get_today(expiring_days=5)
+    assert today_window.ablaufend[0].ort_name == "Küche"
 
 
 async def test_shopping_list_endpoints(
@@ -175,6 +179,10 @@ async def test_stock_meal_plan_and_recipes_endpoints(
         status=201,
         json={"eintrag": MEAL_PLAN_PAYLOAD["eintraege"][0]},
     )
+    aioclient_mock.patch(
+        f"{BASE_URL}/api/v1/essensplan/{MEAL_ENTRY_ID_1}",
+        json={"eintrag": {**MEAL_PLAN_PAYLOAD["eintraege"][0], "datum": "2026-12-20"}},
+    )
     aioclient_mock.delete(
         f"{BASE_URL}/api/v1/essensplan/{MEAL_ENTRY_ID_1}",
         json={"geloescht": True, "id": MEAL_ENTRY_ID_1},
@@ -221,6 +229,14 @@ async def test_stock_meal_plan_and_recipes_endpoints(
         meal_date="2026-12-18", recipe_id=RECIPE_ID_1, free_text="Ignored"
     )
     assert planned.id == MEAL_ENTRY_ID_1
+
+    moved = await client.async_update_meal_plan_entry(
+        MEAL_ENTRY_ID_1,
+        meal_date="2026-12-20",
+        recipe_id=RECIPE_ID_1,
+        free_text=None,
+    )
+    assert moved.datum == "2026-12-20"
 
     deleted = await client.async_delete_meal_plan_entry(MEAL_ENTRY_ID_1)
     assert deleted == MEAL_ENTRY_ID_1

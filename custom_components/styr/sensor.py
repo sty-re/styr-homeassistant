@@ -18,21 +18,8 @@ from homeassistant.helpers.typing import StateType
 
 from .coordinator import StyrConfigEntry, StyrCoordinator, StyrData
 from .entity import StyrEntity
-from .models import StyrStockItem
 
 PARALLEL_UPDATES = 0
-
-
-def _expiring_items(coordinator: StyrCoordinator) -> list[StyrStockItem]:
-    """Return in-stock items expiring within the configured window (including expired)."""
-    window = coordinator.expiring_soon_days
-    items = [
-        item
-        for item in coordinator.data.stock.bestand
-        if item.menge > 0 and item.tage_bis is not None and item.tage_bis <= window
-    ]
-    items.sort(key=lambda item: (item.tage_bis if item.tage_bis is not None else 9999, item.name))
-    return items
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -71,21 +58,21 @@ SENSOR_DESCRIPTIONS: tuple[StyrSensorEntityDescription, ...] = (
         key="expiring_soon",
         translation_key="expiring_soon",
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda coordinator, _d: len(_expiring_items(coordinator)),
-        attrs_fn=lambda coordinator, _d: {
+        value_fn=lambda _c, data: data.today.ablaufend_anzahl,
+        attrs_fn=lambda coordinator, data: {
             "window_days": coordinator.expiring_soon_days,
             "items": [
                 {
-                    "stock_id": item.id,
+                    "stock_id": item.vorrat_id,
                     "food_id": item.lebensmittel_id,
                     "name": item.name,
                     "amount": item.menge,
                     "unit": item.einheit,
-                    "location": item.ort_name,
+                    "location": item.ort_name or item.ort,
                     "best_before": item.haltbar_bis,
                     "days_until": item.tage_bis,
                 }
-                for item in _expiring_items(coordinator)
+                for item in data.today.ablaufend
             ],
         },
     ),

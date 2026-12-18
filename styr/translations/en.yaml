@@ -6,7 +6,8 @@ configuration:
     name: Ingress account creation
     description: >-
       Controls who gets a new Styr account automatically when signing in through Home Assistant Ingress.
-      "all" creates an account for every Home Assistant user; "invited" only allows already linked accounts or users with an invite link.
+      "invited" (default) creates the first account automatically and requires an invitation for additional users;
+      "all" creates an account for every Home Assistant user.
   local_accounts:
     name: Local username/password accounts
     description: >-
@@ -15,8 +16,7 @@ configuration:
   origin:
     name: Public origin URL (optional)
     description: >-
-      Fixed public URL (for example https://styr.example.com) if a reverse proxy does not forward X-Forwarded-Proto and X-Forwarded-Host.
-      Leave empty when your reverse proxy forwards those headers so both Ingress and direct HTTPS access work together.
+      Public URL for direct access (for example https://styr.example.com). Also used for shareable invite links and works alongside Home Assistant Ingress.
   vapid_subject:
     name: Web Push contact (VAPID subject)
     description: Optional contact URI for Web Push (for example mailto:admin@example.com or an https:// URL). Defaults to your HTTPS origin or https://sty.re.

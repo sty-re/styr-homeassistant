@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * Ensures a valid Styr API key with scope "haushalt" exists in PostgreSQL
+ * Ensures a valid Styr system API key with scope "haushalt" exists in PostgreSQL
  * and matches /data/secrets/discovery_api_key.
  *
  * Hashing and format mirror Styr's app/src/lib/server/api_schluessel.ts:
- *   key    = "styr_" + randomBytes(24).toString("base64url")  (37 chars total)
- *   hash   = sha256(key).digest("hex")
- *   anfang = key.slice(0, 9)
+ *   key     = "styr_" + randomBytes(24).toString("base64url")  (37 chars total)
+ *   hash    = sha256(key).digest("hex")
+ *   anfang  = key.slice(0, 9)
  *   bereich = "haushalt"
+ *   system  = true, benutzer_id = NULL (no user row, does not block first-account setup)
  *
  * If the stored key is missing, malformed, or revoked in the database, a new key
  * is generated, stored in PostgreSQL, and written atomically to /data/secrets/discovery_api_key.
@@ -20,8 +21,6 @@ import { pathToFileURL } from 'node:url';
 const KEY_FILE = process.env.STYR_DISCOVERY_KEY_FILE || '/data/secrets/discovery_api_key';
 const KEY_PATTERN = /^styr_[A-Za-z0-9_-]{32}$/;
 const KEY_NAME = 'Home Assistant (App)';
-const SERVICE_USERNAME = 'homeassistant';
-const SERVICE_DISPLAY_NAME = 'Home Assistant';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -52,36 +51,17 @@ try {
 	if (existingKey) {
 		const existingHash = sha256(existingKey);
 		const rows = await sql`
-			SELECT s.id, s.bereich
-			FROM api_schluessel s
-			INNER JOIN benutzer b ON b.id = s.benutzer_id
-			WHERE s.hash = ${existingHash}
+			SELECT id, bereich
+			FROM api_schluessel
+			WHERE hash = ${existingHash}
+			  AND system = true
 			LIMIT 1
 		`;
 		if (rows.length > 0 && rows[0].bereich === 'haushalt') {
-			console.log(`Discovery API key is active (prefix: ${existingKey.slice(0, 9)}...).`);
+			console.log(`Discovery system API key is active (prefix: ${existingKey.slice(0, 9)}...).`);
 			process.exit(0);
 		}
 		console.log('Stored discovery API key is missing or revoked in database; rotating key.');
-	}
-
-	let [serviceUser] = await sql`
-		SELECT id
-		FROM benutzer
-		WHERE benutzername = ${SERVICE_USERNAME}
-		  AND passwort_hash IS NULL
-		  AND oidc_sub IS NULL
-		  AND ha_benutzer_id IS NULL
-		ORDER BY angelegt_am ASC
-		LIMIT 1
-	`;
-
-	if (!serviceUser) {
-		[serviceUser] = await sql`
-			INSERT INTO benutzer (benutzername, anzeigename)
-			VALUES (${SERVICE_USERNAME}, ${SERVICE_DISPLAY_NAME})
-			RETURNING id
-		`;
 	}
 
 	const newKey = `styr_${randomBytes(24).toString('base64url')}`;
@@ -91,12 +71,13 @@ try {
 	await sql.begin(async (tx) => {
 		await tx`
 			DELETE FROM api_schluessel
-			WHERE benutzer_id = ${serviceUser.id}
+			WHERE system = true
+			  AND benutzer_id IS NULL
 			  AND name = ${KEY_NAME}
 		`;
 		await tx`
-			INSERT INTO api_schluessel (benutzer_id, name, hash, anfang, bereich)
-			VALUES (${serviceUser.id}, ${KEY_NAME}, ${newHash}, ${prefix}, 'haushalt')
+			INSERT INTO api_schluessel (benutzer_id, system, name, hash, anfang, bereich)
+			VALUES (NULL, true, ${KEY_NAME}, ${newHash}, ${prefix}, 'haushalt')
 		`;
 	});
 
@@ -105,7 +86,7 @@ try {
 	chmodSync(tmpFile, 0o600);
 	renameSync(tmpFile, KEY_FILE);
 
-	console.log(`Generated new discovery API key (prefix: ${prefix}..., scope: haushalt).`);
+	console.log(`Generated new discovery system API key (prefix: ${prefix}..., scope: haushalt).`);
 } finally {
 	await sql.end();
 }

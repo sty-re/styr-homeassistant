@@ -386,6 +386,50 @@ async def test_calendar_platform_events_create_and_delete(
     with pytest.raises(HomeAssistantError):
         await cal_entity.async_create_event(summary="", dtstart=date(2026, 12, 22))
 
+    # Update event (move date and switch to known recipe or free text)
+    aioclient_mock.patch(
+        f"{BASE_URL}/api/v1/essensplan/{MEAL_ENTRY_ID_1}",
+        json={"eintrag": {**MEAL_PLAN_PAYLOAD["eintraege"][0], "datum": "2026-12-23"}},
+    )
+    await cal_entity.async_update_event(
+        MEAL_ENTRY_ID_1,
+        {"dtstart": date(2026, 12, 23), "summary": "spaghetti bolognese"},
+    )
+    patch_calls = [
+        c
+        for c in aioclient_mock.mock_calls
+        if c[0] == "PATCH" and str(c[1]).endswith(f"/api/v1/essensplan/{MEAL_ENTRY_ID_1}")
+    ]
+    assert patch_calls[-1][2] == {"datum": "2026-12-23", "rezept_id": RECIPE_ID_1}
+
+    await cal_entity.async_update_event(
+        MEAL_ENTRY_ID_1,
+        {"dtstart": datetime(2026, 12, 24, 18, 0, tzinfo=UTC), "summary": "Reste"},
+    )
+    patch_calls = [
+        c
+        for c in aioclient_mock.mock_calls
+        if c[0] == "PATCH" and str(c[1]).endswith(f"/api/v1/essensplan/{MEAL_ENTRY_ID_1}")
+    ]
+    assert patch_calls[-1][2] == {"datum": "2026-12-24", "freitext": "Reste"}
+
+    # No-op update and empty summary validation
+    patch_count = len(patch_calls)
+    await cal_entity.async_update_event(MEAL_ENTRY_ID_1, {})
+    assert (
+        len(
+            [
+                c
+                for c in aioclient_mock.mock_calls
+                if c[0] == "PATCH"
+                and str(c[1]).endswith(f"/api/v1/essensplan/{MEAL_ENTRY_ID_1}")
+            ]
+        )
+        == patch_count
+    )
+    with pytest.raises(HomeAssistantError):
+        await cal_entity.async_update_event(MEAL_ENTRY_ID_1, {"summary": "   "})
+
     # Delete event
     aioclient_mock.delete(
         f"{BASE_URL}/api/v1/essensplan/{MEAL_ENTRY_ID_1}",
@@ -402,6 +446,11 @@ async def test_calendar_platform_events_create_and_delete(
     aioclient_mock.post(
         f"{BASE_URL}/api/v1/essensplan", status=500, json={"fehler": "boom"}
     )
+    aioclient_mock.patch(
+        f"{BASE_URL}/api/v1/essensplan/{MEAL_ENTRY_ID_1}",
+        status=500,
+        json={"fehler": "boom"},
+    )
     aioclient_mock.delete(
         f"{BASE_URL}/api/v1/essensplan/{MEAL_ENTRY_ID_1}",
         status=500,
@@ -414,6 +463,10 @@ async def test_calendar_platform_events_create_and_delete(
     )
     with pytest.raises(HomeAssistantError):
         await cal_entity.async_create_event(summary="Test", dtstart=date(2026, 12, 22))
+    with pytest.raises(HomeAssistantError):
+        await cal_entity.async_update_event(
+            MEAL_ENTRY_ID_1, {"dtstart": date(2026, 12, 23)}
+        )
     with pytest.raises(HomeAssistantError):
         await cal_entity.async_delete_event(MEAL_ENTRY_ID_1)
     with pytest.raises(HomeAssistantError):
@@ -437,11 +490,33 @@ async def test_sensors_and_binary_sensors_and_options(
         data={"url": BASE_URL, "api_key": "styr_0123456789abcdef0123456789abcdef"},
         options={CONF_EXPIRING_SOON_DAYS: 6, CONF_MEAL_PLAN_DAYS: 5},
     )
-    await _setup(hass, aioclient_mock, entry)
+    today_6d = {
+        **TODAY_PAYLOAD,
+        "ablaufend_anzahl": 2,
+        "ablaufend": [
+            TODAY_PAYLOAD["ablaufend"][0],
+            {
+                "vorrat_id": STOCK_PAYLOAD["bestand"][1]["id"],
+                "lebensmittel_id": STOCK_PAYLOAD["bestand"][1]["lebensmittel_id"],
+                "name": "Joghurt",
+                "menge": 2,
+                "einheit": "Becher",
+                "ort": "kueche",
+                "ort_name": "Küche",
+                "haltbar_bis": "2026-12-23",
+                "tage_bis": 5,
+            },
+        ],
+    }
+    await _setup(hass, aioclient_mock, entry, today=today_6d)
 
+    assert any(
+        c[0] == "GET" and str(c[1]).endswith("/api/v1/heute?tage=6")
+        for c in aioclient_mock.mock_calls
+    )
     assert hass.states.get("sensor.styr_familie_beispiel_shopping_list_items").state == "2"
     assert hass.states.get("sensor.styr_familie_beispiel_restock_needed").state == "1"
-    # With expiring_soon_days=6, both Milch (0d) and Joghurt (5d) are included
+    # With expiring_soon_days=6, /api/v1/heute?tage=6 returns both Milch (0d) and Joghurt (5d)
     expiring = hass.states.get("sensor.styr_familie_beispiel_expiring_soon")
     assert expiring is not None
     assert expiring.state == "2"

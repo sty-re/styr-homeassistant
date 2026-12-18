@@ -47,9 +47,9 @@ fi
 export HA_INGRESS=an
 export HA_INGRESS_VERTRAUT="${HA_INGRESS_VERTRAUT:-172.30.32.2}"
 
-case "$(bashio::config 'ha_ingress_registration' 'all')" in
-    invited) export HA_INGRESS_ANMELDUNG=eingeladen ;;
-    *) export HA_INGRESS_ANMELDUNG=alle ;;
+case "$(bashio::config 'ha_ingress_registration' 'invited')" in
+    all) export HA_INGRESS_ANMELDUNG=alle ;;
+    *) export HA_INGRESS_ANMELDUNG=eingeladen ;;
 esac
 
 # Household name (optional).

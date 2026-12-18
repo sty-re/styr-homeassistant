@@ -199,7 +199,9 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
                 info, today, shopping_list, stock, meal_plan, recipes = (
                     await asyncio.gather(
                         self.client.async_get_info(),
-                        self.client.async_get_today(),
+                        self.client.async_get_today(
+                            expiring_days=self.expiring_soon_days
+                        ),
                         self.client.async_get_shopping_list(),
                         self.client.async_get_stock(),
                         self.client.async_get_meal_plan(
@@ -396,7 +398,7 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
             try:
                 shopping_list, today = await asyncio.gather(
                     self.client.async_get_shopping_list(),
-                    self.client.async_get_today(),
+                    self.client.async_get_today(expiring_days=self.expiring_soon_days),
                 )
             except StyrApiError as err:
                 _LOGGER.debug("Partial refresh for shopping list failed: %s", err)
@@ -411,7 +413,7 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
             try:
                 stock, today = await asyncio.gather(
                     self.client.async_get_stock(),
-                    self.client.async_get_today(),
+                    self.client.async_get_today(expiring_days=self.expiring_soon_days),
                 )
             except StyrApiError as err:
                 _LOGGER.debug("Partial refresh for stock failed: %s", err)
@@ -427,7 +429,7 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
                     self.client.async_get_meal_plan(
                         start_date=start_date, end_date=end_date
                     ),
-                    self.client.async_get_today(),
+                    self.client.async_get_today(expiring_days=self.expiring_soon_days),
                 )
                 today_recipe = await self._async_fetch_today_recipe(today)
             except StyrApiError as err:
@@ -448,7 +450,7 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
             try:
                 recipes, today = await asyncio.gather(
                     self.client.async_get_recipes(),
-                    self.client.async_get_today(),
+                    self.client.async_get_today(expiring_days=self.expiring_soon_days),
                 )
                 today_recipe = await self._async_fetch_today_recipe(today)
             except StyrApiError as err:
@@ -467,7 +469,9 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
         """Refresh today overview immediately."""
         async with self._refresh_lock:
             try:
-                today = await self.client.async_get_today()
+                today = await self.client.async_get_today(
+                    expiring_days=self.expiring_soon_days
+                )
             except StyrApiError as err:
                 _LOGGER.debug("Partial refresh for today failed: %s", err)
                 return

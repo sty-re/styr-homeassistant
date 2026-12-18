@@ -15,7 +15,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .api import StyrApiError
+from .api import UNSET, StyrApiError, UnsetType
 from .const import DOMAIN, MAX_MEAL_PLAN_QUERY_DAYS
 from .coordinator import StyrConfigEntry, StyrCoordinator
 from .entity import StyrEntity
@@ -38,7 +38,9 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
 
     _attr_translation_key = "meal_plan"
     _attr_supported_features = (
-        CalendarEntityFeature.CREATE_EVENT | CalendarEntityFeature.DELETE_EVENT
+        CalendarEntityFeature.CREATE_EVENT
+        | CalendarEntityFeature.UPDATE_EVENT
+        | CalendarEntityFeature.DELETE_EVENT
     )
 
     def __init__(self, coordinator: StyrCoordinator) -> None:
@@ -157,6 +159,67 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
                     meal_date=meal_date,
                     free_text=summary,
                 )
+        except StyrApiError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="api_error",
+                translation_placeholders={"error": err.message},
+            ) from err
+
+        await self.coordinator.async_refresh_meal_plan()
+
+    async def async_update_event(
+        self,
+        uid: str,
+        event: dict[str, Any],
+        recurrence_id: str | None = None,
+        recurrence_range: str | None = None,
+    ) -> None:
+        """Move or edit a planned meal in Styr."""
+        meal_date: str | UnsetType = UNSET
+        dtstart = event.get("dtstart")
+        if dtstart is not None:
+            if isinstance(dtstart, datetime):
+                meal_date = dt_util.as_local(dtstart).date().isoformat()
+            elif isinstance(dtstart, date):
+                meal_date = dtstart.isoformat()
+            else:
+                meal_date = str(dtstart)[:10]
+
+        recipe_id: str | UnsetType | None = UNSET
+        free_text: str | UnsetType | None = UNSET
+        if "summary" in event and event["summary"] is not None:
+            summary = str(event["summary"]).strip()
+            if not summary:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="invalid_input",
+                )
+            summary_lower = summary.casefold()
+            matched_recipe_id: str | None = None
+            for recipe in self.coordinator.data.recipes:
+                if recipe.name.casefold() == summary_lower:
+                    matched_recipe_id = recipe.id
+                    break
+            if matched_recipe_id is not None:
+                recipe_id = matched_recipe_id
+            else:
+                free_text = summary
+
+        if (
+            isinstance(meal_date, UnsetType)
+            and isinstance(recipe_id, UnsetType)
+            and isinstance(free_text, UnsetType)
+        ):
+            return
+
+        try:
+            await self.coordinator.client.async_update_meal_plan_entry(
+                uid,
+                meal_date=meal_date,
+                recipe_id=recipe_id,
+                free_text=free_text,
+            )
         except StyrApiError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
