@@ -66,6 +66,6 @@ LABEL \
     io.hass.version="${BUILD_VERSION}" \
     org.opencontainers.image.title="Styr Home Assistant App" \
     org.opencontainers.image.description="Self-hosted household web app for shopping list, pantry, meal plan, and recipes" \
-    org.opencontainers.image.source="https://github.com/subnet-zero/styr-homeassistant" \
+    org.opencontainers.image.source="https://github.com/sty-re/styr-homeassistant" \
     org.opencontainers.image.licenses="AGPL-3.0-or-later" \
     org.opencontainers.image.version="${BUILD_VERSION}"

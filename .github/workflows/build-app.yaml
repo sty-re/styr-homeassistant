@@ -2,7 +2,7 @@ name: Build and publish Styr app
 
 # Builds the Styr Home Assistant app natively for amd64 and aarch64 using
 # Home Assistant's composable builder actions (no QEMU emulation) and publishes
-# a unified multi-arch OCI manifest to ghcr.io/subnet-zero/styr-homeassistant.
+# a unified multi-arch OCI manifest to ghcr.io/sty-re/styr-homeassistant.
 
 on:
   push:

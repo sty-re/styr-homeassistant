@@ -11,7 +11,7 @@ Full German documentation (installation, options, direct HTTPS access, entities,
 
 ## Installing the Home Assistant App
 
-[![Open your Home Assistant instance and show the Styr app.](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=81c78547_styr&repository_url=https%3A%2F%2Fgithub.com%2Fsubnet-zero%2Fstyr-homeassistant)
+[![Open your Home Assistant instance and show the Styr app.](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=caed59fb_styr&repository_url=https%3A%2F%2Fgithub.com%2Fsty-re%2Fstyr-homeassistant)
 
 The button adds this repository to your Home Assistant and opens Styr in the App Store. Install it, enable **Show in sidebar**, and start the app.
 
@@ -21,7 +21,7 @@ Without the button:
 2. Open the menu (⋮) in the top right and select **Repositories**.
 3. Add this repository URL:
    ```text
-   https://github.com/subnet-zero/styr-homeassistant
+   https://github.com/sty-re/styr-homeassistant
    ```
 4. Install **Styr**, enable **Show in sidebar**, and start the app.
 
@@ -34,7 +34,7 @@ See [styr/DOCS.md](styr/DOCS.md) or [docs.sty.re/home-assistant](https://docs.st
 If you already run Styr outside of Home Assistant (for example with Docker Compose) or prefer managing integration updates through HACS:
 
 1. If using the Styr app, disable `install_integration` in the app configuration first.
-2. [![Open your Home Assistant instance and open Styr in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=subnet-zero&repository=styr-homeassistant&category=integration) or open **HACS** in Home Assistant, open the menu (⋮), and select **Custom repositories**.
-3. Add `https://github.com/subnet-zero/styr-homeassistant` with category **Integration**.
+2. [![Open your Home Assistant instance and open Styr in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=sty-re&repository=styr-homeassistant&category=integration) or open **HACS** in Home Assistant, open the menu (⋮), and select **Custom repositories**.
+3. Add `https://github.com/sty-re/styr-homeassistant` with category **Integration**.
 4. Download **Styr** and restart Home Assistant.
 5. Go to **Settings → Devices & Services → Add Integration → Styr** and enter your Styr URL and an API key with scope `haushalt` (created in Styr under **Einstellungen → Kurzbefehle**).
