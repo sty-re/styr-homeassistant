@@ -2,10 +2,12 @@
 
 This repository provides both the **Home Assistant App** and the **Home Assistant Custom Integration** for [Styr](https://github.com/Subnet-Zero/styr), a self-hosted household web app for shopping lists, pantry inventory, meal planning, and recipes.
 
+Full German documentation (installation, options, direct HTTPS access, entities, actions, events, Assist, and troubleshooting) is available at [docs.sty.re/home-assistant](https://docs.sty.re/home-assistant/).
+
 ## Contents
 
-- `styr/` — Home Assistant App (runs Styr with a bundled PostgreSQL 18 database, Ingress sidebar panel, hot backups, and automatic Supervisor discovery).
-- `custom_components/styr/` — Home Assistant Custom Integration (connects to Styr via `/api/v1/` with real-time SSE updates, shopping list to-do, sensors, calendar, services, and Assist support).
+- `styr/` — Home Assistant App (runs Styr with a bundled PostgreSQL 18 database, Ingress sidebar panel, hot backups, AppArmor profile, and automatic Supervisor discovery).
+- `custom_components/styr/` — Home Assistant Custom Integration (connects to Styr via `/api/v1/` with real-time SSE updates, two-way shopping list to-do, editable meal plan calendar, sensors, recipe image, events, actions, and Assist support).
 
 ## Installing the Home Assistant App
 
@@ -15,18 +17,18 @@ This repository provides both the **Home Assistant App** and the **Home Assistan
    ```text
    https://github.com/subnet-zero/styr-homeassistant
    ```
-4. Install and start **Styr**.
+4. Install **Styr**, enable **Show in sidebar**, and start the app.
 
-By default, the app copies the bundled `styr` custom integration into `/config/custom_components/styr` on startup and announces itself via Supervisor discovery. After the first start, restart Home Assistant once and confirm the discovered **Styr** integration under **Settings → Devices & Services**.
+On first start, the app creates a dedicated system API key (without creating a user row, so opening Styr in the sidebar signs you in as the first account even with the default `ha_ingress_registration: invited`), copies `custom_components/styr` into `/config/custom_components/styr`, and announces itself via Supervisor discovery. After the first start, restart Home Assistant once and confirm the discovered **Styr** integration under **Settings → Devices & Services**.
 
-See [styr/DOCS.md](styr/DOCS.md) for full configuration options, direct HTTPS access for the iPhone home-screen app and Web Push, and backup/restore details.
+See [styr/DOCS.md](styr/DOCS.md) or [docs.sty.re/home-assistant](https://docs.sty.re/home-assistant/) for configuration options, direct HTTPS access (for the iPhone home-screen PWA, Web Push, and shareable invite links), and backup/restore details.
 
 ## Installing the Integration via HACS (External Styr Instance)
 
-If you already run Styr outside of Home Assistant (for example with Docker Compose), you only need the custom integration:
+If you already run Styr outside of Home Assistant (for example with Docker Compose) or prefer managing integration updates through HACS:
 
-1. Open **HACS** in Home Assistant.
-2. Open the menu (⋮) and select **Custom repositories**.
+1. If using the Styr app, disable `install_integration` in the app configuration first.
+2. Open **HACS** in Home Assistant, open the menu (⋮), and select **Custom repositories**.
 3. Add `https://github.com/subnet-zero/styr-homeassistant` with category **Integration**.
 4. Download **Styr** and restart Home Assistant.
 5. Go to **Settings → Devices & Services → Add Integration → Styr** and enter your Styr URL and an API key with scope `haushalt` (created in Styr under **Einstellungen → Kurzbefehle**).
