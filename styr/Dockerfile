@@ -56,7 +56,7 @@ RUN chmod 0755 \
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
-    CMD curl --fail --silent --output /dev/null http://127.0.0.1:3000/gesundheit || exit 1
+    CMD ["curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:3000/gesundheit"]
 
 LABEL \
     io.hass.name="Styr" \
