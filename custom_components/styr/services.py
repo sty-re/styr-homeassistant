@@ -6,7 +6,7 @@ import asyncio
 from datetime import date
 from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import (

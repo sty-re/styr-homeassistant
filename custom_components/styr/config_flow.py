@@ -7,7 +7,7 @@ import logging
 from typing import Any
 from urllib.parse import urlparse
 
-import voluptuous as vol
+import probatio as vol
 
 from homeassistant.config_entries import (
     ConfigEntry,
@@ -230,8 +230,8 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Confirm adding the discovered Styr Home Assistant app."""
         if user_input is not None:
-            assert self._hassio_url is not None
-            assert self._hassio_api_key is not None
+            if self._hassio_url is None or self._hassio_api_key is None:
+                return self.async_abort(reason="cannot_connect")
             return self.async_create_entry(
                 title=self._hassio_title,
                 data={

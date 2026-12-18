@@ -158,10 +158,10 @@ class StyrShoppingListEntity(StyrEntity, TodoListEntity):
 
         existing = self._find_item(item.uid)
         name_arg: str | UnsetType = UNSET
-        amount_arg: float | None | UnsetType = UNSET
-        unit_arg: str | None | UnsetType = UNSET
+        amount_arg: float | UnsetType | None = UNSET
+        unit_arg: str | UnsetType | None = UNSET
         amount_text_arg: str | UnsetType = UNSET
-        note_arg: str | None | UnsetType = UNSET
+        note_arg: str | UnsetType | None = UNSET
         completed_arg: bool | UnsetType = UNSET
 
         if item.summary is not None:

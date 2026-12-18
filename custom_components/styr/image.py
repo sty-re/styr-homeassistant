@@ -42,8 +42,8 @@ class StyrTodaysRecipeImageEntity(StyrEntity, ImageEntity):
         ImageEntity.__init__(self, hass)
         self._current_recipe_id: str | None = None
         self._current_recipe_modified: str | None = None
-        self._cached_image: bytes | None = None
-        self._cached_etag: str | None = None
+        self._recipe_image_bytes: bytes | None = None
+        self._recipe_image_etag: str | None = None
         self._sync_recipe_marker()
 
     def _today_recipe_with_photo(self) -> tuple[str | None, str | None]:
@@ -69,8 +69,8 @@ class StyrTodaysRecipeImageEntity(StyrEntity, ImageEntity):
         ):
             self._current_recipe_id = recipe_id
             self._current_recipe_modified = modified
-            self._cached_image = None
-            self._cached_etag = None
+            self._recipe_image_bytes = None
+            self._recipe_image_etag = None
             self._attr_image_last_updated = (
                 dt_util.utcnow() if recipe_id is not None else None
             )
@@ -89,22 +89,22 @@ class StyrTodaysRecipeImageEntity(StyrEntity, ImageEntity):
 
         try:
             result = await self.coordinator.client.async_get_recipe_image(
-                recipe_id, etag=self._cached_etag
+                recipe_id, etag=self._recipe_image_etag
             )
         except StyrApiError as err:
             _LOGGER.debug("Failed to fetch recipe photo for %s: %s", recipe_id, err)
-            return self._cached_image
+            return self._recipe_image_bytes
 
         if result is None:
-            self._cached_image = None
-            self._cached_etag = None
+            self._recipe_image_bytes = None
+            self._recipe_image_etag = None
             return None
 
-        if result.not_modified and self._cached_image is not None:
-            return self._cached_image
+        if result.not_modified and self._recipe_image_bytes is not None:
+            return self._recipe_image_bytes
 
-        self._cached_image = result.data
-        self._cached_etag = result.etag
+        self._recipe_image_bytes = result.data
+        self._recipe_image_etag = result.etag
         if result.content_type:
             self._attr_content_type = result.content_type.split(";", 1)[0].strip()
-        return self._cached_image
+        return self._recipe_image_bytes

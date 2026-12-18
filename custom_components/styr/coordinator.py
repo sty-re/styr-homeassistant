@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+import contextlib
 from dataclasses import dataclass, replace
 from datetime import timedelta
 import logging
@@ -98,12 +99,15 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
         self._was_unavailable = False
         self._event_listeners: dict[str, list[StyrEventCallback]] = {}
 
+        polling_seconds = int(
+            entry.options.get(CONF_POLLING_INTERVAL, DEFAULT_POLLING_INTERVAL)
+        )
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN}_{entry.entry_id}",
-            update_interval=timedelta(seconds=self.polling_interval),
+            update_interval=timedelta(seconds=polling_seconds),
         )
 
     @property
@@ -161,10 +165,8 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
         @callback
         def _unsubscribe() -> None:
             if event_type in self._event_listeners:
-                try:
+                with contextlib.suppress(ValueError):
                     self._event_listeners[event_type].remove(listener)
-                except ValueError:
-                    pass
 
         return _unsubscribe
 
@@ -297,10 +299,8 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
         if task is None:
             return
         task.cancel()
-        try:
+        with contextlib.suppress(asyncio.CancelledError):
             await task
-        except asyncio.CancelledError:
-            pass
 
     async def _async_sse_loop(self) -> None:
         """Maintain the SSE connection with exponential backoff."""
@@ -331,13 +331,13 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
                 self._sse_connected = False
                 raise
             except StyrScopeError as err:
-                _LOGGER.error("Styr SSE rejected due to insufficient key scope: %s", err)
+                _LOGGER.warning("Styr SSE rejected due to insufficient key scope: %s", err)
                 self._set_sse_state(False)
                 create_auth_issue(self.hass, self.config_entry, insufficient_scope=True)
                 self.config_entry.async_start_reauth(self.hass)
                 return
             except StyrAuthError as err:
-                _LOGGER.error("Styr SSE rejected due to invalid API key: %s", err)
+                _LOGGER.warning("Styr SSE rejected due to invalid API key: %s", err)
                 self._set_sse_state(False)
                 create_auth_issue(self.hass, self.config_entry, insufficient_scope=False)
                 self.config_entry.async_start_reauth(self.hass)
@@ -345,7 +345,7 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
             except StyrApiError as err:
                 _LOGGER.debug("Styr SSE stream interrupted: %s", err)
                 self._record_connection_failure(err)
-            except Exception as err:  # noqa: BLE001
+            except Exception as err:
                 _LOGGER.debug("Unexpected error in Styr SSE stream: %s", err)
                 self._record_connection_failure(err)
 
@@ -392,9 +392,6 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
 
     async def async_refresh_shopping_list(self) -> None:
         """Refresh shopping list and today overview immediately."""
-        if self.data is None:
-            await self.async_request_refresh()
-            return
         async with self._refresh_lock:
             try:
                 shopping_list, today = await asyncio.gather(
@@ -410,9 +407,6 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
 
     async def async_refresh_stock(self) -> None:
         """Refresh pantry stock and today overview immediately."""
-        if self.data is None:
-            await self.async_request_refresh()
-            return
         async with self._refresh_lock:
             try:
                 stock, today = await asyncio.gather(
@@ -426,9 +420,6 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
 
     async def async_refresh_meal_plan(self) -> None:
         """Refresh meal plan, today overview, and today's recipe immediately."""
-        if self.data is None:
-            await self.async_request_refresh()
-            return
         async with self._refresh_lock:
             start_date, end_date = self._meal_plan_window()
             try:
@@ -453,9 +444,6 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
 
     async def async_refresh_recipes(self) -> None:
         """Refresh recipes, today overview, and today's recipe immediately."""
-        if self.data is None:
-            await self.async_request_refresh()
-            return
         async with self._refresh_lock:
             try:
                 recipes, today = await asyncio.gather(
@@ -477,9 +465,6 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
 
     async def async_refresh_today(self) -> None:
         """Refresh today overview immediately."""
-        if self.data is None:
-            await self.async_request_refresh()
-            return
         async with self._refresh_lock:
             try:
                 today = await self.client.async_get_today()

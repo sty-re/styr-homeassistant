@@ -226,10 +226,10 @@ class StyrApiClient:
         item_id: str,
         *,
         name: str | UnsetType = UNSET,
-        amount: float | None | UnsetType = UNSET,
-        unit: str | None | UnsetType = UNSET,
+        amount: float | UnsetType | None = UNSET,
+        unit: str | UnsetType | None = UNSET,
         amount_text: str | UnsetType = UNSET,
-        note: str | None | UnsetType = UNSET,
+        note: str | UnsetType | None = UNSET,
         completed: bool | UnsetType = UNSET,
     ) -> StyrShoppingItem:
         """Update a shopping list item via PATCH /api/v1/liste/{id}."""
