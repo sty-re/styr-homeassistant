@@ -55,6 +55,10 @@ However, **enabling direct access is worth it** if you want:
 | `install_integration` | `true` | Copies bundled `custom_components/styr` into `/config/custom_components/styr` when missing or older. |
 | `log_level` | `info` | Verbosity of app logs (`trace`, `debug`, `info`, `notice`, `warning`, `error`, `fatal`). |
 
+## Pleje
+
+[Pleje](https://github.com/bryggers/pleje) looks after the maintenance of house and devices. Connect it under **Einstellungen › Verbindungen** in Styr, or enter Styr in Pleje; once is enough. Styr then shows on its start page what is due, and Pleje knows which batteries are in stock and puts missing ones on the shopping list. If both run as apps in Home Assistant, setting up the Pleje integration offers to connect them.
+
 ## Backups and Restore
 
 This app uses Home Assistant's **hot backup** lifecycle (`backup_pre` and `backup_post`) to guarantee a transactionally consistent PostgreSQL 18 backup without stopping Styr:

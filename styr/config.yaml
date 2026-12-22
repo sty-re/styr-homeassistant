@@ -1,5 +1,5 @@
 name: Styr
-version: "0.1.0"
+version: "0.2.0"
 slug: styr
 description: Self-hosted household web app for shopping list, pantry, meal plan, and recipes
 url: https://github.com/sty-re/styr-homeassistant

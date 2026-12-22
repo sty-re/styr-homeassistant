@@ -65,6 +65,13 @@ case "$(bashio::config 'local_accounts' 'auto')" in
     *) unset LOKALE_KONTEN || true ;;
 esac
 
+# Address at which other apps (Pleje) reach Styr inside the network of the
+# Supervisor, and the page of this app in the frontend.
+app_hostname="$(styr_self_info hostname)"
+export EIGENE_ADRESSE="http://${app_hostname:-$(hostname)}:3000"
+HA_APP_SLUG="$(styr_self_info slug)"
+export HA_APP_SLUG
+
 # Open Food Facts barcode lookup.
 if bashio::config.true 'open_food_facts'; then
     export OPEN_FOOD_FACTS=an

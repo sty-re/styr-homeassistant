@@ -49,6 +49,8 @@ SQL
 # Restore from hot-backup dump if present (placed here by Home Assistant restore).
 if [[ -s "${DUMP_FILE}" ]]; then
     bashio::log.notice "Restoring Styr database from ${DUMP_FILE}..."
+    # A dump somebody copied here by hand may belong to root
+    chown postgres:postgres "${DUMP_FILE}"
     su-exec postgres pg_restore \
         --single-transaction \
         --clean \

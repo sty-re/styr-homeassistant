@@ -9,6 +9,16 @@ styr_set_log_level() {
     bashio::log.level "${level}"
 }
 
+# Prints a field of this app as the Supervisor sees it, for example "slug" or
+# "hostname". Prints nothing if there is no Supervisor to ask.
+styr_self_info() {
+    [[ -n "${SUPERVISOR_TOKEN:-}" ]] || return 0
+    curl --fail --silent --max-time 10 \
+        -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
+        "${SUPERVISOR_API:-http://supervisor}/addons/self/info" 2>/dev/null \
+        | jq -r --arg field "$1" '.data[$field] // empty' || true
+}
+
 styr_database_url() {
     local pw_file="/data/secrets/db_password"
     local encoded
