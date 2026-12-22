@@ -33,15 +33,16 @@ On first start, the app creates a dedicated system API key (without creating a u
 
 See [styr/DOCS.md](styr/DOCS.md) or [docs.sty.re/home-assistant](https://docs.sty.re/home-assistant/) for configuration options, direct HTTPS access (for the iPhone home-screen PWA, Web Push, and shareable invite links), and backup/restore details.
 
-## Installing the Integration via HACS (External Styr Instance)
+## Installing the Integration via the Marketplace (External Styr Instance)
 
-If you already run Styr outside of Home Assistant (for example with Docker Compose) or prefer managing integration updates through HACS:
+If you already run Styr outside of Home Assistant (for example with Docker Compose) or prefer managing integration updates through the Marketplace of Home Assistant 2026.11 or newer:
 
 1. If using the Styr app, disable `install_integration` in the app configuration first.
-2. [![Open your Home Assistant instance and open Styr in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=sty-re&repository=styr-homeassistant&category=integration) or open **HACS** in Home Assistant, open the menu (⋮), and select **Custom repositories**.
-3. Add `https://github.com/sty-re/styr-homeassistant` with category **Integration**.
-4. Download **Styr** and restart Home Assistant.
-5. Go to **Settings → Devices & Services → Add Integration → Styr** and enter your Styr URL and an API key with scope `haushalt` (created in Styr under **Einstellungen → Kurzbefehle**).
+2. [![Open this integration in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=sty-re&repository=styr-homeassistant&category=integration) or go to **Settings → Marketplace**, select **Add from link**, and enter `https://github.com/sty-re/styr-homeassistant`. The Marketplace asks you to connect GitHub first if you haven't done that yet.
+3. Open **Styr** in the list and install it.
+4. Enter your Styr URL and an API key with scope `haushalt` (created in Styr under **Einstellungen → Kurzbefehle**). If the setup does not open by itself, go to **Settings → Devices & Services → Add Integration → Styr**.
+
+On an older Home Assistant, copy `custom_components/styr` into the folder `custom_components` of your configuration, restart Home Assistant, and continue with step 4.
 
 ## License
 

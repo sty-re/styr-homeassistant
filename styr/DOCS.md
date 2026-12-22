@@ -13,7 +13,7 @@
 3. Click **Open Web UI** (or **Styr** in the Home Assistant sidebar). Home Assistant Ingress signs you in automatically using your Home Assistant user account.
 4. **First-time integration setup:** If `install_integration` is enabled (the default), **restart Home Assistant once** after the app starts for the first time so Home Assistant loads `/config/custom_components/styr`. Afterward, open **Settings → Devices & Services** and confirm the auto-discovered **Styr** integration with one click.
 
-> **Using HACS instead?** If you prefer to manage the `styr` integration through HACS, disable `install_integration` in the app configuration before starting (or anytime afterward).
+> **Using the Marketplace instead?** If you prefer to manage the `styr` integration through the Marketplace, disable `install_integration` in the app configuration before starting (or anytime afterward).
 
 ## Direct Access (iPhone Home-Screen App & Web Push)
 
