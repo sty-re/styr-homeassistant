@@ -66,7 +66,8 @@ This app uses Home Assistant's **hot backup** lifecycle (`backup_pre` and `backu
 1. Before Home Assistant archives `/data`, `styr-backup-pre` runs `pg_dump --format=custom` into `/data/backup/styr.dump` (including all recipe and product images stored in PostgreSQL).
 2. Home Assistant backs up `/data` (including `/data/backup/styr.dump` and `/data/secrets/`).
 3. After archiving completes, `styr-backup-post` removes `/data/backup/styr.dump` to reclaim disk space.
-4. On **restore**, if `/data/backup/styr.dump` is present in `/data`, the app initializes a fresh PostgreSQL 18 cluster, restores the dump atomically via `pg_restore --single-transaction`, removes the dump file, and runs any pending migrations. If a backup was created while the app was stopped, PostgreSQL starts directly from the cleanly shut-down `/data/postgres` cluster.
+4. On **restore**, if `/data/backup/styr.dump` is present in `/data`, the app initializes a fresh PostgreSQL 18 cluster, restores the dump atomically via `pg_restore --single-transaction`, removes the dump file, and runs any pending migrations. The cluster it replaces is kept in `/data/postgres.pre-restore` until the app has started once more. If a backup was created while the app was stopped, PostgreSQL starts directly from the cleanly shut-down `/data/postgres` cluster.
+5. If a backup breaks off before step 3, the dump stays behind. On the next start, the app sees that the database is newer, leaves it alone, and renames the dump to `styr.dump.unused`.
 
 ## Permissions and Security
 

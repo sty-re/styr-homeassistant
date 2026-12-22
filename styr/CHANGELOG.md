@@ -4,7 +4,8 @@
 
 - Updates Styr to 0.2.0. It can be connected with Pleje, an app for the maintenance of house and devices: enter it in one of the two, and both know each other.
 - Fixes dates. The app was missing all languages except English, so the morning notification did not find the meal of the day, "Bald wieder dran" stayed empty, and some weekdays were in English.
-- Restores a backup dump that was copied into the app by hand.
+- Leaves the database alone if a backup broke off and left its copy behind. Before, the next start loaded that outdated copy. After a restore, the replaced database is kept until the app has started once more.
+- Restricts the app to `custom_components/styr` inside the Home Assistant configuration directory.
 
 ## 0.1.0
 
