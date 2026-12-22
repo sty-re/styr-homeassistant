@@ -21,7 +21,9 @@ if ! su-exec postgres pg_isready -q -h /run/postgresql -U postgres -d styr; then
 fi
 
 bashio::log.info "Creating consistent PostgreSQL dump for Home Assistant hot backup..."
-rm -f "${TMP_FILE}"
+rm -f "${TMP_FILE}" "${DUMP_FILE}"
+# Tells the next start how old the dump is, whatever the time zone.
+date +%s > "${DUMP_FILE}.time"
 
 su-exec postgres pg_dump \
     --format=custom \

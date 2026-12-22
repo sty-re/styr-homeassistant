@@ -65,6 +65,7 @@ elif styr_dump_is_from_restore "${DUMP_FILE}" "${PGDATA}"; then
 else
     bashio::log.warning "Ignoring ${DUMP_FILE}: it is left over from a backup that broke off, and the database is newer. Kept as styr.dump.unused."
     mv -f "${DUMP_FILE}" "${DUMP_FILE}.unused"
+    rm -f "${DUMP_FILE}.time"
 fi
 
 mkdir -p "${PGDATA}"

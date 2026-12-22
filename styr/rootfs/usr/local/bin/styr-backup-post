@@ -7,5 +7,5 @@ set -euo pipefail
 source /usr/local/lib/styr/common.sh
 styr_set_log_level
 
-rm -f /data/backup/styr.dump /data/backup/styr.dump.tmp /data/backup/styr.dump.unused
+rm -f /data/backup/styr.dump /data/backup/styr.dump.time /data/backup/styr.dump.tmp /data/backup/styr.dump.unused
 bashio::log.info "Cleaned up temporary PostgreSQL backup dump."

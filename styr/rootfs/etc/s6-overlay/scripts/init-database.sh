@@ -70,7 +70,7 @@ if [[ -s "${DUMP_FILE}" ]]; then
     # In this order: Should the power fail in between, the next start sees that
     # the database is newer than the dump and leaves it alone.
     mv -f "${BACKUP_DIR}/restoring" "${BACKUP_DIR}/restored"
-    rm -f "${DUMP_FILE}"
+    rm -f "${DUMP_FILE}" "${DUMP_FILE}.time"
     just_restored=1
     bashio::log.notice "Styr database restore completed successfully."
 fi
