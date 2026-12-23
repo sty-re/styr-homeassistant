@@ -28,6 +28,37 @@ configuration:
   open_food_facts_contact:
     name: Open Food Facts contact
     description: Optional contact identifier included in the User-Agent header for Open Food Facts requests. Only used when Open Food Facts lookup is enabled.
+  scan_stations:
+    name: Scan stations
+    description: Book stock in and out with a tablet and a barcode scanner at the shelf. Needs direct access.
+  kitchen_scales:
+    name: Kitchen scales
+    description: Connect kitchen scales that talk to Styr over Wi-Fi. Needs direct access.
+  ai_provider:
+    name: Read recipes from photos and text
+    description: >-
+      Who reads them: "claude" or "openai" with your own key, or "compatible" for your own server such as Ollama.
+      The photos and texts somebody wants read are sent there. "off" hides the feature.
+  ai_api_key:
+    name: Key for reading recipes
+    description: Your API key at Anthropic or OpenAI. With "compatible" only if your server asks for one.
+  ai_model:
+    name: Model for reading recipes
+    description: Leave empty for the default. The model has to understand images.
+  ai_url:
+    name: Address of your own server for reading recipes
+    description: Only for "compatible", for example http://192.168.1.20:11434/v1.
+  speech_url:
+    name: Address of the server that writes down speech
+    description: >-
+      https://api.openai.com/v1 or your own Whisper server, for example http://192.168.1.20:8000/v1.
+      What somebody says is sent there. Leave empty for no microphone.
+  speech_api_key:
+    name: Key for writing down speech
+    description: Leave empty if your server needs none, or if recipes are read by OpenAI with the same key.
+  speech_model:
+    name: Model for writing down speech
+    description: Leave empty for the default.
   oidc_issuer:
     name: OIDC issuer URL
     description: Base URL of your OpenID Connect provider serving /.well-known/openid-configuration. Requires OIDC client ID.

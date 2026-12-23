@@ -23,7 +23,7 @@ However, **enabling direct access is worth it** if you want:
 
 - **The iPhone / iPad home-screen PWA:** iOS only allows installing Styr via Safari's **Add to Home Screen** when Styr is served at its own origin (not inside Home Assistant's Ingress iframe).
 - **Web Push notifications:** Morning meal reminders and cooking timer alerts require a standalone HTTPS origin (and on iOS, an installed home-screen PWA).
-- **Dedicated barcode scan stations** (`/vorrat/station`) or **Apple Shortcuts / Siri** calling `/api/liste` directly.
+- **Dedicated barcode scan stations** (`/vorrat/station`), **kitchen scales** or **Apple Shortcuts / Siri** calling `/api/liste` directly.
 
 ### How to enable direct access
 
@@ -44,6 +44,15 @@ However, **enabling direct access is worth it** if you want:
 | `vapid_subject` | *(unset)* | Optional `VAPID_SUBJECT` contact (e.g. `mailto:admin@example.com`). Defaults to `origin` if HTTPS, otherwise `https://sty.re`. |
 | `open_food_facts` | `false` | Enables barcode lookup on Open Food Facts (`OPEN_FOOD_FACTS=an`). |
 | `open_food_facts_contact` | *(unset)* | Optional contact string sent to Open Food Facts (`OFF_KONTAKT`). |
+| `scan_stations` | `false` | Turns on [scan stations](https://docs.sty.re/scanstation/) (`STATIONEN=an`). They need direct access. |
+| `kitchen_scales` | `false` | Turns on [kitchen scales](https://docs.sty.re/waage/) (`WAAGEN=an`). They need direct access. |
+| `ai_provider` | `off` | Who [reads recipes](https://docs.sty.re/rezepte-lesen-lassen/) from photos and text (`KI_ANBIETER`): `claude`, `openai`, or `compatible` for your own server. The photos and texts are sent there. |
+| `ai_api_key` | *(unset)* | Your key at the provider (`KI_SCHLUESSEL`). Required for `claude` and `openai`. |
+| `ai_model` | *(unset)* | Model that reads (`KI_MODELL`). It has to understand images. |
+| `ai_url` | *(unset)* | Address of your own server, e.g. `http://192.168.1.20:11434/v1` (`KI_ADRESSE`). Required for `compatible`, ignored otherwise. |
+| `speech_url` | *(unset)* | Server that writes down speech (`KI_SPRACHE_ADRESSE`): `https://api.openai.com/v1` or your own Whisper server. Unset means no microphone. |
+| `speech_api_key` | *(unset)* | Key for that server (`KI_SPRACHE_SCHLUESSEL`). With OpenAI, `ai_api_key` is used if `ai_provider` is `openai`. |
+| `speech_model` | *(unset)* | Model that writes down speech (`KI_SPRACHE_MODELL`). |
 | `oidc_issuer` | *(unset)* | OpenID Connect provider issuer URL (`OIDC_ISSUER`). |
 | `oidc_client_id` | *(unset)* | OpenID Connect client ID (`OIDC_CLIENT_ID`). |
 | `oidc_client_secret` | *(unset)* | Optional OpenID Connect client secret (`OIDC_CLIENT_SECRET`); omit for public PKCE clients. |
@@ -54,6 +63,8 @@ However, **enabling direct access is worth it** if you want:
 | `oidc_emails` | *(unset)* | Comma-separated allowed OIDC emails or `@domain` entries (`OIDC_EMAILS`). |
 | `install_integration` | `true` | Copies bundled `custom_components/styr` into `/config/custom_components/styr` when missing or older. |
 | `log_level` | `info` | Verbosity of app logs (`trace`, `debug`, `info`, `notice`, `warning`, `error`, `fatal`). |
+
+The microphone and the live camera only work when Home Assistant or your direct address is opened over HTTPS. That is a rule of the browsers.
 
 ## Pleje
 

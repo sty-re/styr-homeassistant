@@ -83,6 +83,61 @@ if bashio::config.has_value 'open_food_facts_contact'; then
     export OFF_KONTAKT
 fi
 
+# Scan stations and kitchen scales.
+if bashio::config.true 'scan_stations'; then
+    export STATIONEN=an
+fi
+if bashio::config.true 'kitchen_scales'; then
+    export WAAGEN=an
+fi
+
+# Read recipes from photos and text. Styr refuses to start when half of it is
+# missing, so say here which option it is.
+ai_provider="$(bashio::config 'ai_provider' 'off')"
+case "${ai_provider}" in
+    claude | openai)
+        if ! bashio::config.has_value 'ai_api_key'; then
+            bashio::exit.nok "ai_provider is set to '${ai_provider}', but ai_api_key is empty. Enter your key or set ai_provider to 'off'."
+        fi
+        export KI_ANBIETER="${ai_provider}"
+        ;;
+    compatible)
+        if ! bashio::config.has_value 'ai_url'; then
+            bashio::exit.nok "ai_provider is set to 'compatible', but ai_url is empty. Enter the address of your server, for example http://192.168.1.20:11434/v1, or set ai_provider to 'off'."
+        fi
+        export KI_ANBIETER=kompatibel
+        KI_ADRESSE="$(bashio::config 'ai_url')"
+        export KI_ADRESSE
+        ;;
+    *) export KI_ANBIETER=aus ;;
+esac
+if [[ "${KI_ANBIETER}" != "aus" ]]; then
+    if bashio::config.has_value 'ai_api_key'; then
+        KI_SCHLUESSEL="$(bashio::config 'ai_api_key')"
+        export KI_SCHLUESSEL
+    fi
+    if bashio::config.has_value 'ai_model'; then
+        KI_MODELL="$(bashio::config 'ai_model')"
+        export KI_MODELL
+    fi
+fi
+
+# Write down speech.
+if bashio::config.has_value 'speech_url'; then
+    KI_SPRACHE_ADRESSE="$(bashio::config 'speech_url')"
+    export KI_SPRACHE_ADRESSE
+    if bashio::config.has_value 'speech_api_key'; then
+        KI_SPRACHE_SCHLUESSEL="$(bashio::config 'speech_api_key')"
+        export KI_SPRACHE_SCHLUESSEL
+    elif [[ "${KI_SPRACHE_ADRESSE}" == https://api.openai.com* ]] && [[ "${KI_ANBIETER}" != "openai" ]]; then
+        bashio::exit.nok "speech_url points to OpenAI, but speech_api_key is empty. Enter your key or clear speech_url."
+    fi
+    if bashio::config.has_value 'speech_model'; then
+        KI_SPRACHE_MODELL="$(bashio::config 'speech_model')"
+        export KI_SPRACHE_MODELL
+    fi
+fi
+
 # Optional OpenID Connect (OIDC) configuration.
 if bashio::config.has_value 'oidc_issuer'; then
     OIDC_ISSUER="$(bashio::config 'oidc_issuer')"
