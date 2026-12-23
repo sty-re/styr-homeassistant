@@ -1,5 +1,5 @@
 name: Styr
-version: "0.2.0"
+version: "0.2.0.1"
 slug: styr
 description: Self-hosted household web app for shopping list, pantry, meal plan, and recipes
 url: https://github.com/sty-re/styr-homeassistant
@@ -31,6 +31,9 @@ options:
   ha_ingress_registration: invited
   local_accounts: auto
   open_food_facts: false
+  scan_stations: false
+  kitchen_scales: false
+  ai_provider: "off"
   install_integration: true
   log_level: info
 schema:
@@ -41,6 +44,15 @@ schema:
   vapid_subject: str?
   open_food_facts: bool
   open_food_facts_contact: str?
+  scan_stations: bool
+  kitchen_scales: bool
+  ai_provider: list(off|claude|openai|compatible)
+  ai_api_key: password?
+  ai_model: str?
+  ai_url: url?
+  speech_url: url?
+  speech_api_key: password?
+  speech_model: str?
   oidc_issuer: url?
   oidc_client_id: str?
   oidc_client_secret: password?

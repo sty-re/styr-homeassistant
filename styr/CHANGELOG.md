@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0.1
+
+- Adds options for what Styr 0.2.0 can do but the app could not turn on: reading recipes from photos and text, speaking instead of typing, scan stations and kitchen scales. All of them are off unless you set them up.
+
 ## 0.2.0
 
 - Updates Styr to 0.2.0. It can be connected with Pleje, an app for the maintenance of house and devices: enter it in one of the two, and both know each other.
