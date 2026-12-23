@@ -45,12 +45,27 @@ if [[ ! -s "${SECRETS_DIR}/vapid.json" ]]; then
     mv -f "${tmp_vapid}" "${SECRETS_DIR}/vapid.json"
 fi
 
-# If a hot-backup dump is present (e.g., after a Home Assistant backup restore),
-# move aside any hot-copied PGDATA so PostgreSQL initializes cleanly before pg_restore.
-if [[ -s "${DUMP_FILE}" ]] && [[ -f "${PGDATA}/PG_VERSION" ]]; then
-    bashio::log.notice "Backup dump detected at ${DUMP_FILE}; preparing clean PostgreSQL cluster for restore..."
+# A dump next to the database means that Home Assistant restored a backup: set the
+# copied cluster aside and load the dump into a fresh one (init-database.sh).
+# Two markers keep the old data safe on the way:
+#   restoring  a restore has begun; whatever is in PGDATA now is a failed attempt
+#   restored   it worked; the old cluster stays until the next good start
+if [[ ! -s "${DUMP_FILE}" ]]; then
+    rm -f "${BACKUP_DIR}/restoring"
+elif [[ -e "${BACKUP_DIR}/restoring" ]]; then
+    bashio::log.warning "The last start could not load the backup. Trying again; the data from before is kept in ${PGDATA}.pre-restore."
+    rm -rf "${PGDATA}"
+elif [[ ! -f "${PGDATA}/PG_VERSION" ]]; then
+    touch "${BACKUP_DIR}/restoring"
+elif styr_dump_is_from_restore "${DUMP_FILE}" "${PGDATA}"; then
+    bashio::log.notice "Found a restored backup; preparing a clean PostgreSQL cluster for it..."
     rm -rf "${PGDATA}.pre-restore"
     mv "${PGDATA}" "${PGDATA}.pre-restore"
+    touch "${BACKUP_DIR}/restoring"
+else
+    bashio::log.warning "Ignoring ${DUMP_FILE}: it is left over from a backup that broke off, and the database is newer. Kept as styr.dump.unused."
+    mv -f "${DUMP_FILE}" "${DUMP_FILE}.unused"
+    rm -f "${DUMP_FILE}.time"
 fi
 
 mkdir -p "${PGDATA}"

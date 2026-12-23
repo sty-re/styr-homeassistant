@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-ARG STYR_IMAGE=ghcr.io/sty-re/styr:0.1.0
+ARG STYR_IMAGE=ghcr.io/sty-re/styr:0.2.0
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24
 
 FROM ${STYR_IMAGE} AS styr
@@ -8,13 +8,16 @@ FROM ${STYR_IMAGE} AS styr
 FROM ${BUILD_FROM}
 
 ARG BUILD_ARCH=amd64
-ARG BUILD_VERSION=0.1.0
+ARG BUILD_VERSION=0.2.0
 
 ENV NODE_ENV=production \
     TZ=Europe/Berlin
 
+# icu-data-full: Without it, Node only knows English and writes every date the
+# American way.
 # hadolint ignore=DL3018
 RUN apk add --no-cache \
+        icu-data-full \
         nodejs-current \
         postgresql18 \
         postgresql18-client \

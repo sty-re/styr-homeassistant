@@ -65,6 +65,9 @@ profile styr flags=(attach_disconnected, mediate_deleted) {
   # Persistent app data (PostgreSQL cluster, secrets, backup dumps, options.json)
   /data/{,**} rwk,
 
-  # Home Assistant config directory (optional custom_components/styr installation)
-  /config/{,**} rwk,
+  # Home Assistant config directory: only the bundled integration, nothing else in there
+  /config/ r,
+  /config/custom_components/ rw,
+  /config/custom_components/styr/{,**} rwk,
+  /config/custom_components/.styr.{install,old}.*/{,**} rwk,
 }
