@@ -45,18 +45,18 @@ Check that Styr can reach Pleje as well, then retry the connection.
 For `origin`, only the scheme (`http` or `https`), host and port count.
 Anything after them is ignored, so you can paste the address from your
 browser. A sidebar URL does not work, because it belongs to Home Assistant.
-With a wrong address, direct access and invitation links do not work. Newer
-versions of the app ignore an address they cannot use, such as a sidebar URL,
-and say so in the log.
+With a wrong address, direct access and invitation links do not work. The app
+ignores an address it cannot use, such as a sidebar URL, and says so in the log.
 
 Home Assistant discovery always uses the internal host and port `3000`.
 If discovery fails, the server stays available and the log says so. Check the
 Supervisor and restart the app to try again.
 
-If `/config/custom_components/styr` holds something of your own, back it up
-and turn off `install_integration` before you start the app. Depending on its
-version, the installer replaces a directory it cannot identify. If the
-Marketplace manages the integration, turn off `install_integration` as well.
+If you changed something in `/config/custom_components/styr`, back it up and
+turn off `install_integration` before you start the app. It replaces an older
+version of the integration, including your changes. A directory it cannot
+identify stays as it is. If the Marketplace manages the integration, turn off
+`install_integration` as well.
 
 ## Configuration Options
 
@@ -65,7 +65,7 @@ Home Assistant hides most options without a value until you turn on **Show unuse
 | Option | Default | Description |
 | --- | --- | --- |
 | `household_name` | `""` | Optional household name exposed via `/api/v1/info` (`HAUSHALT_NAME`). |
-| `ha_ingress_registration` | `invited` | `invited` (`HA_INGRESS_ANMELDUNG=eingeladen`) automatically creates only the first Styr account on first Ingress open. Everyone else needs a separate Styr account, created from an invitation link at the direct address. They sign in with it there, and in the sidebar if Home Assistant is opened over https; `all` (`alle`) auto-creates a Styr account for every Home Assistant user opening Ingress. |
+| `ha_ingress_registration` | `invited` | `invited` (`HA_INGRESS_ANMELDUNG=eingeladen`) automatically creates only the first Styr account on first Ingress open. Everyone else needs a separate Styr account, created from an invitation link at the direct address. They sign in with it there, and also in the sidebar if the account has a password; `all` (`alle`) auto-creates a Styr account for every Home Assistant user opening Ingress. |
 | `local_accounts` | `auto` | `auto` lets Styr enable local accounts unless OIDC is configured; `on` / `off` force `LOKALE_KONTEN=an` / `aus`. |
 | `origin` | *(unset)* | Optional public `ORIGIN` URL (e.g. `https://styr.example.com`). Used for direct access and shareable invite links; works alongside Home Assistant Ingress. |
 | `vapid_subject` | *(unset)* | Optional `VAPID_SUBJECT` contact (e.g. `mailto:admin@example.com`). Defaults to `origin` if HTTPS, otherwise `https://sty.re`. |
@@ -95,7 +95,7 @@ The microphone and the live camera only work when Home Assistant or your direct 
 
 ## Pleje
 
-[Pleje](https://github.com/bryggers/pleje) looks after the maintenance of house and devices. Connect it under **Einstellungen › Verbindungen** in Styr, or enter Styr in Pleje; once is enough. Styr then shows on its start page what is due, and Pleje knows which batteries are in stock and puts missing ones on the shopping list. If both run as apps in Home Assistant, setting up the Pleje integration offers to connect them.
+[Pleje](https://github.com/bryggers/pleje) looks after the maintenance of house and devices. Connect it under **Einstellungen › Verbindungen** in Styr, or enter Styr in Pleje; once is enough. Styr then shows on its start page what is due, and Pleje knows which batteries are in stock and puts missing ones on the shopping list. If both run as apps in Home Assistant, Styr lists Pleje there under **Gefunden**. Tap **Verbinden** and remember the number, then open Pleje and tap **Erlauben** if it shows the same one. This needs Pleje 0.5.0 or newer. Setting up the Pleje integration offers to connect them as well.
 
 ## Backups and Restore
 

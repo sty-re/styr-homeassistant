@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1
+
+Updates Styr from 0.2.0 to 0.3.1. There is nothing to set up. The first start changes the database, so have Home Assistant create a backup when you update. Going back to 0.2.0.1 needs that backup. Restart Home Assistant once afterward to load the new version of the integration.
+
+- Styr finds Pleje when both run as apps: Compare a number on both sides and allow it, no key to copy. This needs Pleje 0.5.0 or newer. The settings ask Pleje whether it still knows Styr, and say so when the connection works in only one direction.
+- With [Kvit](https://github.com/bryggers/kvit), which reads receipts from Paperless-ngx, a grocery receipt fills the pantry and checks off what was on the shopping list. Kvit runs with Docker and needs direct access to Styr.
+- Lists, cards and switches have new sizes, like the current iOS.
+- Names with umlauts arrive intact. "Jörg" used to become "JÃ¶rg". The display name of an existing account is corrected the next time that person opens Styr in the sidebar.
+- With `origin` on https and Home Assistant opened over http, signing in to the sidebar with a Styr account started over again and again. Now it works.
+- The first account is only created in the sidebar. Before, anyone who could reach the open port could create it.
+- For `origin`, you can paste the address of a page, and for `vapid_subject`, a plain email address is enough. If the app cannot use one of the two values, it ignores it, starts anyway, and says so in the log.
+- If the discovered app does not answer yet when you confirm it, it stays listed, and you can try again. If the app gets a new key, the integration uses it right away, even when loading had failed with the old one. If you remove the app and install it again, Styr is discovered as a new one: Add it and delete the old entry.
+- "Visit" on the device leads to Styr in Home Assistant instead of an address that only works inside it.
+- The [full list](https://github.com/sty-re/styr/blob/main/docs/aenderungsverlauf.md) is in German.
+
 ## 0.2.0.1
 
 - Adds options for what Styr 0.2.0 can do but the app could not turn on: reading recipes from photos and text, speaking instead of typing, scan stations and kitchen scales. All of them are off unless you set them up.
