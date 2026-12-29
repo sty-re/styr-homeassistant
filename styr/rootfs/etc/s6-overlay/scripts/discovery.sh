@@ -20,8 +20,9 @@ fi
 
 bashio::log.info "Waiting for Styr HTTP server before publishing Supervisor discovery..."
 healthy=0
-for _ in $(seq 1 60); do
-    if curl --fail --silent --output /dev/null http://127.0.0.1:3000/gesundheit; then
+deadline=$((SECONDS + 60))
+while (( SECONDS < deadline )); do
+    if curl --fail --silent --max-time 3 --output /dev/null http://127.0.0.1:3000/gesundheit; then
         healthy=1
         break
     fi
@@ -36,13 +37,7 @@ fi
 SUPERVISOR_API="${SUPERVISOR_API:-http://supervisor}"
 api_key="$(tr -d '\r\n' < "${KEY_FILE}")"
 
-app_host=""
-if self_info="$(curl --fail --silent --show-error \
-    -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-    "${SUPERVISOR_API}/addons/self/info" 2>/dev/null)"; then
-    app_host="$(jq -r '.data.hostname // empty' <<< "${self_info}")"
-fi
-
+app_host="$(styr_self_info hostname)"
 if [[ -z "${app_host}" ]]; then
     app_host="$(hostname)"
     bashio::log.debug "Falling back to container hostname '${app_host}' for discovery."
@@ -53,14 +48,20 @@ payload="$(jq -nc \
     --arg api_key "${api_key}" \
     '{service: "styr", config: {host: $host, port: 3000, api_key: $api_key}}')"
 
-if response="$(curl --fail --silent --show-error \
-    -X POST \
-    -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-    -H "Content-Type: application/json" \
-    -d "${payload}" \
-    "${SUPERVISOR_API}/discovery" 2>&1)"; then
-    uuid="$(jq -r '.data.uuid // "unknown"' <<< "${response}" 2>/dev/null || echo "unknown")"
-    bashio::log.info "Published Supervisor discovery for service 'styr' (host=${app_host}, port=3000, uuid=${uuid})."
-else
-    bashio::log.warning "Failed to publish Supervisor discovery message: ${response}"
-fi
+# A cold Supervisor can be temporarily unavailable. Repeating the same
+# discovery message is idempotent. Keep this optional oneshot bounded.
+for attempt in 1 2 3; do
+    if response="$(curl --fail --silent --max-time 5 \
+        -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
+        -H "Content-Type: application/json" \
+        -d "${payload}" \
+        "${SUPERVISOR_API}/discovery")" &&
+        uuid="$(jq -er '.data.uuid | strings | select(length > 0)' <<< "${response}" 2>/dev/null)"; then
+        bashio::log.info "Published Supervisor discovery for service 'styr' (host=${app_host}, port=3000, uuid=${uuid})."
+        exit 0
+    fi
+    if (( attempt < 3 )); then
+        sleep 2
+    fi
+done
+bashio::log.warning "Failed to publish Supervisor discovery after three attempts. Restart the app to retry."

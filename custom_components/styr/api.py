@@ -50,6 +50,14 @@ class StyrConnectionError(StyrApiError):
     """Raised when Styr cannot be reached or returns an unexpected server error."""
 
 
+class StyrRedirectError(StyrConnectionError):
+    """Raised when the address leads to another one.
+
+    Nothing follows it there: aiohttp drops the API key on the way, and the answer
+    would be that the key is wrong.
+    """
+
+
 class StyrAuthError(StyrApiError):
     """Raised on HTTP 401 when the API key is missing, invalid, or revoked."""
 
@@ -125,6 +133,8 @@ class StyrApiClient:
     async def _raise_for_status(self, response: aiohttp.ClientResponse) -> None:
         if 200 <= response.status < 300:
             return
+        if 300 <= response.status < 400:
+            raise StyrRedirectError(f"HTTP {response.status}", status=response.status)
         message, payload = await self._extract_error(response)
         if response.status == 401:
             raise StyrAuthError(message, status=401)
@@ -160,6 +170,7 @@ class StyrApiClient:
                 params=params,
                 json=json_body,
                 timeout=timeout,
+                allow_redirects=False,
             ) as response:
                 await self._raise_for_status(response)
                 data = await response.json(content_type=None)
@@ -428,6 +439,7 @@ class StyrApiClient:
                 self._url(f"/api/v1/rezepte/{recipe_id}/bild"),
                 headers=self._headers(extra),
                 timeout=timeout,
+                allow_redirects=False,
             ) as response:
                 if response.status == 304:
                     return StyrImageResult(
@@ -468,6 +480,7 @@ class StyrApiClient:
                 self._url("/api/v1/ereignisse"),
                 headers=headers,
                 timeout=timeout,
+                allow_redirects=False,
             ) as response:
                 await self._raise_for_status(response)
                 if on_connected is not None:

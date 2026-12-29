@@ -7,8 +7,8 @@ from typing import Any
 
 import aiohttp
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.styr.const import (
     CONF_EXPIRING_SOON_DAYS,
@@ -572,10 +572,13 @@ async def test_sensors_and_binary_sensors_and_options(
         hass.states.get("sensor.styr_familie_beispiel_active_cooking_sessions").state
         == "1"
     )
-    assert (
-        hass.states.get("binary_sensor.styr_familie_beispiel_live_connection").state
-        == STATE_OFF
-    )
+    # A quiet household may have no list or meal events for hours.
+    live_entity = "binary_sensor.styr_familie_beispiel_live_connection"
+    assert hass.states.get(live_entity).state == STATE_OFF
+    entry.runtime_data._set_sse_state(True)
+    assert hass.states.get(live_entity).state == STATE_ON
+    entry.runtime_data._set_sse_state(False)
+    assert hass.states.get(live_entity).state == STATE_OFF
 
 
 async def test_todays_meal_none_and_expires_today_off(

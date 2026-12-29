@@ -7,7 +7,7 @@ from typing import Any
 
 import aiohttp
 import pytest
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.styr.api import (
     StyrApiClient,
@@ -16,6 +16,7 @@ from custom_components.styr.api import (
     StyrConflictError,
     StyrConnectionError,
     StyrNotFoundError,
+    StyrRedirectError,
     StyrScopeError,
 )
 from homeassistant.core import HomeAssistant
@@ -300,6 +301,8 @@ async def test_recipe_image_endpoint(
         (403, {"fehler": "Bereich fehlt"}, StyrScopeError),
         (404, {"fehler": "Nicht gefunden"}, StyrNotFoundError),
         (409, {"ergebnis": "leer", "fehler": "Nichts da"}, StyrConflictError),
+        (300, {"fehler": "Woanders"}, StyrRedirectError),
+        (399, {"fehler": "Woanders"}, StyrRedirectError),
         (500, {"fehler": "Serverfehler"}, StyrConnectionError),
     ],
 )

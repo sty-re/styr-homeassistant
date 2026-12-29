@@ -5,12 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 import logging
 from typing import Any
-from urllib.parse import urlparse
 
 import probatio as vol
 
 from homeassistant.config_entries import (
+    SOURCE_REAUTH,
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlowWithReload,
@@ -30,8 +31,9 @@ from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 
 from .api import (
     StyrApiClient,
+    StyrApiError,
     StyrAuthError,
-    StyrConnectionError,
+    StyrRedirectError,
     StyrScopeError,
 )
 from .const import (
@@ -49,6 +51,7 @@ from .const import (
     MIN_MEAL_PLAN_DAYS,
     MIN_POLLING_INTERVAL,
 )
+from .helpers import normalize_url
 from .models import StyrInfo
 
 _LOGGER = logging.getLogger(__name__)
@@ -108,15 +111,6 @@ OPTIONS_SCHEMA = vol.Schema(
 )
 
 
-def _normalize_url(raw_url: str) -> str | None:
-    """Validate and normalize a Styr base URL."""
-    cleaned = raw_url.strip().rstrip("/")
-    parsed = urlparse(cleaned)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        return None
-    return cleaned
-
-
 def _entry_title(info: StyrInfo) -> str:
     """Build a human-friendly config entry title."""
     if info.haushalt_name:
@@ -140,6 +134,8 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
         self, url: str, api_key: str
     ) -> tuple[StyrInfo | None, str | None]:
         """Validate URL and API key against GET /api/v1/info."""
+        if not api_key:
+            return None, "invalid_auth"
         client = StyrApiClient(url, api_key, async_get_clientsession(self.hass))
         try:
             info = await client.async_get_info()
@@ -147,7 +143,10 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
             return None, "insufficient_scope"
         except StyrAuthError:
             return None, "invalid_auth"
-        except StyrConnectionError:
+        except StyrRedirectError:
+            # The form to sign in again has no field for the address
+            return None, "redirected_reauth" if self.source == SOURCE_REAUTH else "redirected"
+        except StyrApiError:
             return None, "cannot_connect"
         except Exception:
             _LOGGER.exception("Unexpected error while connecting to Styr at %s", url)
@@ -161,7 +160,7 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            normalized_url = _normalize_url(str(user_input[CONF_URL]))
+            normalized_url = normalize_url(str(user_input[CONF_URL]))
             api_key = str(user_input[CONF_API_KEY]).strip()
             if normalized_url is None:
                 errors[CONF_URL] = "invalid_url"
@@ -170,7 +169,8 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
                 if error is not None or info is None:
                     errors["base"] = error or "unknown"
                 else:
-                    await self.async_set_unique_id(info.instanz_id)
+                    # A waiting discovery must not keep the user from adding Styr by hand
+                    await self.async_set_unique_id(info.instanz_id, raise_on_progress=False)
                     self._abort_if_unique_id_configured()
                     return self.async_create_entry(
                         title=_entry_title(info),
@@ -182,7 +182,9 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
+            data_schema=self.add_suggested_values_to_schema(
+                USER_SCHEMA, {CONF_URL: user_input[CONF_URL]} if user_input else None
+            ),
             errors=errors,
         )
 
@@ -202,22 +204,38 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
             scheme = "https" if config.get("ssl") else "http"
             candidate_url = f"{scheme}://{host}:{port}"
 
-        normalized_url = _normalize_url(candidate_url)
-        api_key = str(config.get("api_key", "")).strip()
-        if normalized_url is None or not api_key:
+        normalized_url = normalize_url(candidate_url)
+        if normalized_url is None:
+            return self.async_abort(reason="cannot_connect")
+        raw_key = config.get(CONF_API_KEY)
+        if not isinstance(raw_key, str) or not (api_key := raw_key.strip()):
             return self.async_abort(reason="invalid_auth")
 
         info, error = await self._async_validate_connection(normalized_url, api_key)
         if error is not None or info is None:
             return self.async_abort(reason=error or "cannot_connect")
+        # What the app said before is outdated, for example after a reinstallation
+        flows = self.hass.config_entries.flow
+        for flow in flows.async_progress_by_init_data_type(
+            HassioServiceInfo, lambda other: other.slug == discovery_info.slug
+        ):
+            if flow["flow_id"] != self.flow_id:
+                flows.async_abort(flow["flow_id"])
 
-        await self.async_set_unique_id(info.instanz_id)
-        self._abort_if_unique_id_configured(
-            updates={
-                CONF_URL: normalized_url,
-                CONF_API_KEY: api_key,
-            }
-        )
+        entry = await self.async_set_unique_id(info.instanz_id)
+        updates = {CONF_URL: normalized_url, CONF_API_KEY: api_key}
+        # HA's discovery helper only reloads loaded entries and pending retries.
+        if entry is not None and entry.state in (
+            ConfigEntryState.SETUP_ERROR,
+            ConfigEntryState.SETUP_IN_PROGRESS,
+        ):
+            return self.async_update_reload_and_abort(
+                entry,
+                data_updates=updates,
+                reason="already_configured",
+                reload_even_if_entry_is_unchanged=entry.state is ConfigEntryState.SETUP_ERROR,
+            )
+        self._abort_if_unique_id_configured(updates=updates)
 
         self._hassio_url = normalized_url
         self._hassio_api_key = api_key
@@ -229,20 +247,33 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Confirm adding the discovered Styr Home Assistant app."""
+        errors: dict[str, str] = {}
         if user_input is not None:
             if self._hassio_url is None or self._hassio_api_key is None:
                 return self.async_abort(reason="cannot_connect")
-            return self.async_create_entry(
-                title=self._hassio_title,
-                data={
-                    CONF_URL: self._hassio_url,
-                    CONF_API_KEY: self._hassio_api_key,
-                },
+            # This may have waited for days, and the app may be gone or a new one by now
+            info, error = await self._async_validate_connection(
+                self._hassio_url, self._hassio_api_key
             )
+            if info is not None:
+                if info.instanz_id != self.unique_id:
+                    return self.async_abort(reason="instance_changed")
+                return self.async_create_entry(
+                    title=_entry_title(info),
+                    data={
+                        CONF_URL: self._hassio_url,
+                        CONF_API_KEY: self._hassio_api_key,
+                    },
+                )
+            if error != "cannot_connect":
+                return self.async_abort(reason=error or "unknown")
+            # It may just be starting. The Supervisor does not announce it a second time
+            errors["base"] = "app_cannot_connect"
 
-        self._set_confirm_only()
         return self.async_show_form(
             step_id="hassio_confirm",
+            errors=errors,
+            last_step=True,
             description_placeholders={
                 "name": self._hassio_title,
                 "url": self._hassio_url or "",
@@ -269,7 +300,7 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
             if error is not None or info is None:
                 errors["base"] = error or "unknown"
             else:
-                await self.async_set_unique_id(info.instanz_id)
+                await self.async_set_unique_id(info.instanz_id, raise_on_progress=False)
                 self._abort_if_unique_id_mismatch(reason="wrong_instance")
                 return self.async_update_reload_and_abort(
                     reauth_entry,
@@ -291,7 +322,7 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            normalized_url = _normalize_url(str(user_input[CONF_URL]))
+            normalized_url = normalize_url(str(user_input[CONF_URL]))
             api_key = str(user_input[CONF_API_KEY]).strip()
             if normalized_url is None:
                 errors[CONF_URL] = "invalid_url"
@@ -300,7 +331,7 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
                 if error is not None or info is None:
                     errors["base"] = error or "unknown"
                 else:
-                    await self.async_set_unique_id(info.instanz_id)
+                    await self.async_set_unique_id(info.instanz_id, raise_on_progress=False)
                     self._abort_if_unique_id_mismatch(reason="wrong_instance")
                     return self.async_update_reload_and_abort(
                         reconfigure_entry,
@@ -311,7 +342,7 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
                         },
                     )
 
-        suggested = user_input or {CONF_URL: reconfigure_entry.data[CONF_URL]}
+        suggested = {CONF_URL: (user_input or reconfigure_entry.data)[CONF_URL]}
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, suggested),

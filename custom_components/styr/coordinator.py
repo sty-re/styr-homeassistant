@@ -281,6 +281,7 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
             else timedelta(seconds=self.polling_interval)
         )
         self._schedule_refresh()
+        self.async_update_listeners()
 
     @callback
     def async_start_sse(self) -> None:

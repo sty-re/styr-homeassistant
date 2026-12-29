@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers import config_validation as cv
@@ -39,7 +39,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: StyrConfigEntry) -> bool
     await coordinator.async_config_entry_first_refresh()
 
     entry.runtime_data = coordinator
-    coordinator.async_start_sse()
 
     if _KEY_ASSIST_UNSUB not in hass.data:
         unsub = async_register_assist_sentences(hass)
@@ -47,6 +46,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: StyrConfigEntry) -> bool
             hass.data[_KEY_ASSIST_UNSUB] = unsub
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # The key works, so nobody has to enter another one after an earlier attempt failed
+    for flow in list(entry.async_get_active_flows(hass, {SOURCE_REAUTH})):
+        hass.config_entries.flow.async_abort(flow["flow_id"])
+    coordinator.async_start_sse()
     return True
 
 

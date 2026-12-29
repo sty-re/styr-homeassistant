@@ -36,16 +36,32 @@ class StyrInfo:
     instanz_id: str
     haushalt_name: str | None
     funktionen: StyrFeatures
+    # Address for browsers, and the page of the app in Home Assistant.
+    # Older Styr releases send neither.
+    link: str | None = None
+    ha_pfad: str | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> StyrInfo:
         """Parse instance info from API payload."""
+        # Older Styr releases did not include the app identifier.
+        if data.get("app", "styr") != "styr":
+            raise ValueError("Expected Styr instance metadata")
+        instance_id = data["instanz_id"]
+        if not isinstance(instance_id, str) or not instance_id.strip():
+            raise ValueError("Missing Styr instance ID")
+        features = data.get("funktionen", {})
+        if not isinstance(features, dict):
+            raise TypeError("Invalid Styr feature flags")
         raw_name = data.get("haushalt_name")
+        link, ha_pfad = data.get("link"), data.get("ha_pfad")
         return cls(
             version=str(data["version"]),
-            instanz_id=str(data["instanz_id"]),
+            instanz_id=instance_id,
             haushalt_name=str(raw_name) if isinstance(raw_name, str) and raw_name else None,
-            funktionen=StyrFeatures.from_dict(data.get("funktionen") or {}),
+            funktionen=StyrFeatures.from_dict(features),
+            link=link if isinstance(link, str) and link else None,
+            ha_pfad=ha_pfad if isinstance(ha_pfad, str) and ha_pfad else None,
         )
 
 

@@ -34,20 +34,26 @@
       }
     },
     "error": {
+      "app_cannot_connect": "Die App Styr antwortet nicht. Prüf, ob sie läuft, und versuch es noch einmal.",
       "cannot_connect": "Verbindung zu Styr fehlgeschlagen. Prüfe Adresse und Netzwerk.",
       "invalid_auth": "Ungültiger API-Schlüssel.",
       "insufficient_scope": "Dieser Schlüssel gilt nur für die Einkaufsliste (Bereich „liste“). Bitte einen Schlüssel mit Bereich „haushalt“ verwenden.",
       "invalid_url": "Bitte eine gültige http://- oder https://-Adresse eingeben.",
+      "redirected": "Diese Adresse leitet weiter. Gib die Adresse ein, zu der sie führt, meist mit https statt http. Führt sie zu einer Anmeldeseite vor Styr, nimm eine Adresse ohne diese Seite.",
+      "redirected_reauth": "Die Adresse von Styr leitet weiter. Trag unter „Neu konfigurieren“ die Adresse ein, zu der sie führt, meist mit https statt http.",
       "unknown": "Unerwarteter Fehler."
     },
     "abort": {
       "already_configured": "Diese Styr-Instanz ist bereits eingerichtet.",
-      "cannot_connect": "Verbindung zur gefundenen Styr-Instanz fehlgeschlagen.",
-      "invalid_auth": "Ungültiger API-Schlüssel in den Erkennungsdaten.",
+      "cannot_connect": "Verbindung zur gefundenen Styr-Instanz fehlgeschlagen. Läuft sie wieder, starte Home Assistant neu, um sie zu finden.",
+      "invalid_auth": "Ungültiger API-Schlüssel in den Erkennungsdaten. Starte die Styr-App neu, dann meldet sie einen neuen.",
       "insufficient_scope": "Der erkannte API-Schlüssel hat nicht den Bereich „haushalt“.",
+      "redirected": "Die gefundene Styr-Instanz leitet an eine andere Adresse weiter.",
+      "instance_changed": "Unter dieser Adresse läuft inzwischen ein anderes Styr. Starte Home Assistant neu, um es zu finden.",
+      "unknown": "Unerwarteter Fehler.",
       "reauth_successful": "Erneute Anmeldung erfolgreich.",
       "reconfigure_successful": "Konfiguration erfolgreich aktualisiert.",
-      "wrong_instance": "Der angegebene Styr-Server gehört zu einem anderen Haushalt."
+      "wrong_instance": "Unter dieser Adresse läuft ein anderes Styr, zum Beispiel nach einer Neuinstallation. Richte es als neuen Eintrag ein. Gibt es das bisherige nicht mehr, lösche diesen Eintrag."
     }
   },
   "options": {

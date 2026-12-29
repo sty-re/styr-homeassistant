@@ -34,20 +34,26 @@
       }
     },
     "error": {
+      "app_cannot_connect": "The Styr app does not answer. Check whether it is running, then try again.",
       "cannot_connect": "Failed to connect to Styr. Check the URL and network.",
       "invalid_auth": "Invalid API key.",
       "insufficient_scope": "This API key only has 'liste' scope. Please create a key with 'haushalt' scope.",
       "invalid_url": "Please enter a valid http:// or https:// URL.",
+      "redirected": "This address redirects. Enter the address it leads to, usually with https instead of http. If it leads to a sign-in page in front of Styr, use an address without that page.",
+      "redirected_reauth": "The address of Styr redirects. Under Reconfigure, enter the one it leads to, usually with https instead of http.",
       "unknown": "Unexpected error occurred."
     },
     "abort": {
       "already_configured": "This Styr instance is already configured.",
-      "cannot_connect": "Failed to connect to the discovered Styr instance.",
-      "invalid_auth": "Invalid API key in discovery payload.",
+      "cannot_connect": "Failed to connect to the discovered Styr instance. Once it runs again, restart Home Assistant to find it.",
+      "invalid_auth": "Invalid API key in discovery payload. Restart the Styr app, and it sends a new one.",
       "insufficient_scope": "The discovered API key lacks the required 'haushalt' scope.",
+      "redirected": "The discovered Styr instance redirects to another address.",
+      "instance_changed": "By now there is a different Styr at this address. Restart Home Assistant to find it.",
+      "unknown": "Unexpected error occurred.",
       "reauth_successful": "Re-authentication was successful.",
       "reconfigure_successful": "Reconfiguration was successful.",
-      "wrong_instance": "The entered Styr server belongs to a different household instance."
+      "wrong_instance": "There is a different Styr at this address, for example after a reinstallation. Add it as a new entry. If the previous one no longer exists, delete this entry."
     }
   },
   "options": {

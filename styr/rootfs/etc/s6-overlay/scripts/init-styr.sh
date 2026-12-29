@@ -104,7 +104,8 @@ fi
 
 # Optionally install or update the bundled Home Assistant custom integration.
 if bashio::config.true 'install_integration'; then
-    /usr/local/bin/styr-install-integration
+    /usr/local/bin/styr-install-integration ||
+        bashio::log.warning "Could not install the integration. Styr starts without it."
 else
     bashio::log.debug "Automatic custom integration installation is disabled."
 fi

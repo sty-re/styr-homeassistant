@@ -8,8 +8,9 @@ from typing import Any
 from unittest.mock import patch
 
 import aiohttp
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.styr.api import StyrAuthError, StyrConnectionError, StyrScopeError
 from custom_components.styr.const import (
@@ -28,12 +29,15 @@ from custom_components.styr.const import (
 from custom_components.styr.models import StyrSseEvent
 from custom_components.styr.repairs import auth_issue_id, unreachable_issue_id
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
 
 from .conftest import (
+    API_KEY,
     BASE_URL,
     FOOD_ID_1,
+    INFO_PAYLOAD,
     INSTANCE_ID,
     LIST_PAYLOAD,
     RECIPE_ID_1,
@@ -69,6 +73,52 @@ async def test_setup_device_and_unload(
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
+
+
+@pytest.mark.parametrize(
+    ("url", "info", "expected"),
+    [
+        (
+            "http://caed59fb-styr:3000",
+            {"link": "https://styr.example.net/", "ha_pfad": "/app/caed59fb_styr"},
+            "https://styr.example.net",
+        ),
+        (
+            "http://caed59fb-styr:3000",
+            {"link": None, "ha_pfad": "/app/caed59fb_styr"},
+            "homeassistant://app/caed59fb_styr",
+        ),
+        # An older server sends neither
+        ("http://caed59fb-styr:3000", {}, "http://caed59fb-styr:3000"),
+        # The app of another Home Assistant has no page in this one
+        (BASE_URL, {"link": None, "ha_pfad": "/app/caed59fb_styr"}, BASE_URL),
+        (BASE_URL, {"link": "kaputt", "ha_pfad": "kaputt"}, BASE_URL),
+        (BASE_URL, {"link": 7, "ha_pfad": 7}, BASE_URL),
+        # Without its public address, Styr names itself like this
+        (BASE_URL, {"link": "http://localhost:3000"}, BASE_URL),
+        (BASE_URL, {"link": "http://127.0.0.1:3000"}, BASE_URL),
+        (BASE_URL, {"link": "http://[::1]:3000"}, BASE_URL),
+        ("http://localhost:3000", {"link": "http://localhost:3000"}, "http://localhost:3000"),
+    ],
+)
+async def test_configuration_url(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    disable_sse: None,
+    url: str,
+    info: dict[str, Any],
+    expected: str,
+) -> None:
+    """Test the device opens Styr at an address a browser can reach."""
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=INSTANCE_ID, data={CONF_URL: url, CONF_API_KEY: API_KEY}
+    )
+    entry.add_to_hass(hass)
+    mock_standard_endpoints(aioclient_mock, base_url=url, info={**INFO_PAYLOAD, **info})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    [device] = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    assert device.configuration_url == expected
 
 
 async def test_setup_auth_and_scope_failures_create_repairs(
@@ -229,6 +279,9 @@ async def test_sse_push_refreshes_and_fires_events(
         assert coordinator.sse_connected is True
         assert coordinator.update_interval == POLLING_WHEN_SSE_CONNECTED
         assert len(received_bus_events) == 3
+        scan = hass.states.get("event.styr_familie_beispiel_station_scan")
+        assert scan is not None
+        assert scan.attributes["event_type"] == "entnehmen"
         event_types = {ev.data["event_type"] for ev in received_bus_events}
         assert event_types == {
             SSE_EVENT_STATION_SCAN,

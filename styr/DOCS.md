@@ -4,7 +4,7 @@
 
 ## Getting Started
 
-1. Install and start the **Styr** app.
+1. Install the **Styr** app, turn on **Show in sidebar**, and start it.
 2. On first start, the app automatically:
    - Generates a random PostgreSQL password and Web Push VAPID keys in `/data/secrets/`.
    - Initializes PostgreSQL 18 under `/data/postgres` and applies all Styr database migrations.
@@ -12,6 +12,7 @@
    - Copies the bundled `styr` custom integration into `/config/custom_components/styr` (when `install_integration` is enabled).
 3. Click **Open Web UI** (or **Styr** in the Home Assistant sidebar). Home Assistant Ingress signs you in automatically using your Home Assistant user account.
 4. **First-time integration setup:** If `install_integration` is enabled (the default), **restart Home Assistant once** after the app starts for the first time so Home Assistant loads `/config/custom_components/styr`. Afterward, open **Settings → Devices & Services** and confirm the auto-discovered **Styr** integration with one click.
+5. **After an update of the app,** restart Home Assistant once if the log says that the integration was updated. Until then, Home Assistant keeps using the old one.
 
 > **Using the Marketplace instead?** If you prefer to manage the `styr` integration through the Marketplace, disable `install_integration` in the app configuration before starting (or anytime afterward).
 
@@ -27,18 +28,44 @@ However, **enabling direct access is worth it** if you want:
 
 ### How to enable direct access
 
-1. In the app's **Configuration → Network** section, assign a host port to `3000/tcp` (for example `3000`).
+1. In the app's **Configuration → Network** section, turn on **Show disabled ports** and assign a host port to `3000/tcp` (for example `3000`).
 2. Place an **HTTPS reverse proxy** (such as Caddy, Nginx Proxy Manager, Traefik, or Tailscale Serve) in front of `http://<home-assistant-ip>:3000`.
 3. Ensure your reverse proxy forwards `X-Forwarded-Proto: https` and `X-Forwarded-Host: <your-domain>`.
-   - You can also set the `origin` option (e.g. `https://styr.example.com`) so invite links created inside Ingress point to your direct URL. Styr validates Ingress CSRF against the forwarded Supervisor host, so both Ingress and direct HTTPS access work side by side even with a fixed `origin`.
+   - Under **Options**, turn on **Show unused optional configuration options** and set **Public origin URL (optional)** (`origin`, e.g. `https://styr.example.com`) so invite links created inside Ingress point to your direct URL. Styr validates Ingress CSRF against the forwarded Supervisor host, so both Ingress and direct HTTPS access work side by side even with a fixed `origin`.
 4. For signing in outside Ingress (on the iPhone home-screen app), either keep `local_accounts` enabled (`auto` or `on`) or configure OIDC (`oidc_issuer` and `oidc_client_id`).
+   - Your account from the sidebar has no password and does not work there. Once `origin` is set, invite yourself under **Einstellungen › Personen** and open the link to create a second account with a password. OIDC creates a second account as well. Notifications and personal settings belong to the account you are signed in with.
+
+For Pleje running outside Home Assistant, choose a host port that is free
+on the Home Assistant machine. For example, use port `3000` for Styr and
+`3100` for Pleje if both apps need direct access. Set Styr's `origin` to an
+address Pleje can reach, preferably over HTTPS. On a trusted LAN this could
+also be `http://192.168.1.20:3000`. Keep the port off the public internet.
+Check that Styr can reach Pleje as well, then retry the connection.
+
+For `origin`, only the scheme (`http` or `https`), host and port count.
+Anything after them is ignored, so you can paste the address from your
+browser. A sidebar URL does not work, because it belongs to Home Assistant.
+With a wrong address, direct access and invitation links do not work. Newer
+versions of the app ignore an address they cannot use, such as a sidebar URL,
+and say so in the log.
+
+Home Assistant discovery always uses the internal host and port `3000`.
+If discovery fails, the server stays available and the log says so. Check the
+Supervisor and restart the app to try again.
+
+If `/config/custom_components/styr` holds something of your own, back it up
+and turn off `install_integration` before you start the app. Depending on its
+version, the installer replaces a directory it cannot identify. If the
+Marketplace manages the integration, turn off `install_integration` as well.
 
 ## Configuration Options
+
+Home Assistant hides most options without a value until you turn on **Show unused optional configuration options**.
 
 | Option | Default | Description |
 | --- | --- | --- |
 | `household_name` | `""` | Optional household name exposed via `/api/v1/info` (`HAUSHALT_NAME`). |
-| `ha_ingress_registration` | `invited` | `invited` (`HA_INGRESS_ANMELDUNG=eingeladen`) automatically creates the first Styr account on first Ingress open and restricts additional accounts to invited users; `all` (`alle`) auto-creates a Styr account for every Home Assistant user opening Ingress. |
+| `ha_ingress_registration` | `invited` | `invited` (`HA_INGRESS_ANMELDUNG=eingeladen`) automatically creates only the first Styr account on first Ingress open. Everyone else needs a separate Styr account, created from an invitation link at the direct address. They sign in with it there, and in the sidebar if Home Assistant is opened over https; `all` (`alle`) auto-creates a Styr account for every Home Assistant user opening Ingress. |
 | `local_accounts` | `auto` | `auto` lets Styr enable local accounts unless OIDC is configured; `on` / `off` force `LOKALE_KONTEN=an` / `aus`. |
 | `origin` | *(unset)* | Optional public `ORIGIN` URL (e.g. `https://styr.example.com`). Used for direct access and shareable invite links; works alongside Home Assistant Ingress. |
 | `vapid_subject` | *(unset)* | Optional `VAPID_SUBJECT` contact (e.g. `mailto:admin@example.com`). Defaults to `origin` if HTTPS, otherwise `https://sty.re`. |
