@@ -30,7 +30,7 @@ However, **enabling direct access is worth it** if you want:
 
 1. In the app's **Configuration → Network** section, turn on **Show disabled ports** and assign a host port to `3000/tcp` (for example `3000`).
 2. Place an **HTTPS reverse proxy** (such as Caddy, Nginx Proxy Manager, Traefik, or Tailscale Serve) in front of `http://<home-assistant-ip>:3000`.
-3. Ensure your reverse proxy forwards `X-Forwarded-Proto: https` and `X-Forwarded-Host: <your-domain>`.
+3. Ensure your reverse proxy forwards `X-Forwarded-Proto: https`, `X-Forwarded-Host: <your-domain>` and `X-Forwarded-For`. The last one tells Styr who is guessing passwords. Without it, one stranger could lock out everyone.
    - Under **Options**, turn on **Show unused optional configuration options** and set **Public origin URL (optional)** (`origin`, e.g. `https://styr.example.com`) so invite links created inside Ingress point to your direct URL. Styr validates Ingress CSRF against the forwarded Supervisor host, so both Ingress and direct HTTPS access work side by side even with a fixed `origin`.
 4. For signing in outside Ingress (on the iPhone home-screen app), either keep `local_accounts` enabled (`auto` or `on`) or configure OIDC (`oidc_issuer` and `oidc_client_id`).
    - Your account from the sidebar has no password and does not work there. Once `origin` is set, invite yourself under **Einstellungen › Personen** and open the link to create a second account with a password. OIDC creates a second account as well. Notifications and personal settings belong to the account you are signed in with.

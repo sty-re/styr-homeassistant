@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.3
+
+- No other page can embed Styr anymore. The app in the sidebar is not affected. If you also show Styr on a dashboard as a webpage, that card stays empty.
+- Signing in with OIDC works with Authelia without extra settings on the client. If you fill in the allowed groups, Styr now asks for them. With Authelia and Pocket ID you had to add `groups` to the scopes before.
+- Behind a reverse proxy, 20 wrong passwords from anywhere locked the sign-in for everyone. With `origin` on https, Styr now counts per device. Your proxy has to send `X-Forwarded-For`.
+- A new password also stops the notifications on all other devices. Before, they kept arriving there.
+- If you removed someone while one of their requests was still running, they could invite themselves back. That no longer works.
+- Without signing in, Styr accepts at most 100 kB. If it can be reached from the internet, large requests could make it crash before.
+- With `log_level: trace`, passwords and keys no longer end up in the log.
+- The [full list](https://github.com/sty-re/styr/blob/main/docs/aenderungsverlauf.md) is in German.
+
+There is nothing to set up. The integration has not changed. You don't have to restart Home Assistant for it.
+
 ## 0.3.2
 
 - If you fill in only half of the options for OIDC, recipe reading or speech, Styr starts without that part and says in the log what is missing. With half of OIDC, the sidebar works and signing in with a password stays off. Before, the whole app stayed down, and the sidebar only showed "502: Bad Gateway".
