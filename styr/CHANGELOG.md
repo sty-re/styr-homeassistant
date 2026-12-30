@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2
+
+- If you fill in only half of the options for OIDC, recipe reading or speech, Styr starts without that part and says in the log what is missing. With half of OIDC, the sidebar works and signing in with a password stays off. Before, the whole app stayed down, and the sidebar only showed "502: Bad Gateway".
+- Web Push names `https://sty.re` as the contact instead of your `origin`. Apple refuses every message if that name only exists at home, for example `https://nas.local:3000`.
+- An automation that starts with a binary sensor now finds the matching values in the other sensors. Before, it saw the ones from a moment earlier.
+- If Styr does not answer while you add something to the shopping list, Home Assistant says just that. Before, it showed a line about sockets. The repair for an unreachable Styr now says where to change its address.
+- The app needs Home Assistant 2026.9 or newer. The integration never loaded on an older one, but nothing said so.
+- At the direct address, you stay signed in for 90 days without opening Styr. Before, it could end after 45.
+- After a power failure on a slow SD card, Styr waits up to ten minutes for its database. Before, it gave up after one minute and stayed off.
+- If you get a Docker server later, the documentation shows how to move what is in Styr there. Options and notifications are set up again.
+
 ## 0.3.1
 
 Updates Styr from 0.2.0 to 0.3.1. There is nothing to set up. The first start changes the database, so have Home Assistant create a backup when you update. Going back to 0.2.0.1 needs that backup. Restart Home Assistant once afterward to load the new version of the integration.

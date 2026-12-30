@@ -1,6 +1,6 @@
 [project]
 name = "styr-homeassistant"
-version = "0.3.1"
+version = "0.3.2"
 description = "Home Assistant custom integration for Styr"
 requires-python = ">=3.13"
 
@@ -8,6 +8,8 @@ requires-python = ">=3.13"
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+# Home Assistant installs its httpx alias before respx may be imported
+addopts = "-p no:respx"
 norecursedirs = [".git", ".venv", "styr"]
 
 [tool.coverage.run]

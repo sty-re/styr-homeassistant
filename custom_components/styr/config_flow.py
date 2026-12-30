@@ -44,6 +44,7 @@ from .const import (
     DEFAULT_MEAL_PLAN_DAYS,
     DEFAULT_POLLING_INTERVAL,
     DOMAIN,
+    EXAMPLE_URL,
     MAX_EXPIRING_SOON_DAYS,
     MAX_MEAL_PLAN_DAYS,
     MAX_POLLING_INTERVAL,
@@ -186,6 +187,7 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
                 USER_SCHEMA, {CONF_URL: user_input[CONF_URL]} if user_input else None
             ),
             errors=errors,
+            description_placeholders={"example_url": EXAMPLE_URL},
         )
 
     async def async_step_hassio(

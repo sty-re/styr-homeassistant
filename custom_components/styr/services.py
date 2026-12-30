@@ -16,7 +16,7 @@ from homeassistant.core import (
     SupportsResponse,
     callback,
 )
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from .api import StyrApiError
@@ -55,6 +55,7 @@ from .const import (
     STOCK_LOCATIONS,
 )
 from .coordinator import StyrConfigEntry, StyrCoordinator
+from .entity import action_error
 
 
 def _iso_date(value: Any) -> str:
@@ -203,11 +204,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 allow_duplicate=bool(call.data.get(ATTR_ALLOW_DUPLICATE, True)),
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
         await coordinator.async_refresh_shopping_list()
         return result.to_dict()
 
@@ -240,11 +237,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 idempotency_key=call.data.get(ATTR_IDEMPOTENCY_KEY),
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
         await coordinator.async_refresh_stock()
         return result.to_dict()
 
@@ -255,11 +248,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 booking_id=call.data.get(ATTR_BOOKING_ID)
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
         await asyncio.gather(
             coordinator.async_refresh_stock(),
             coordinator.async_refresh_shopping_list(),
@@ -282,11 +271,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 free_text=free_text,
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
         await coordinator.async_refresh_meal_plan()
         return {"eintrag": entry.to_dict()}
 
@@ -299,11 +284,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 recipe_id=call.data.get(ATTR_RECIPE_ID),
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
         await asyncio.gather(
             coordinator.async_refresh_shopping_list(),
             coordinator.async_refresh_meal_plan(),
@@ -317,11 +298,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 restock_only=bool(call.data.get(ATTR_RESTOCK_ONLY, False))
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
         return stock.to_dict()
 
     async def _handle_get_meal_plan(call: ServiceCall) -> ServiceResponse:
@@ -332,11 +309,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 end_date=call.data.get(ATTR_END_DATE),
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
         return plan.to_dict()
 
     async def _handle_get_recipes(call: ServiceCall) -> ServiceResponse:
@@ -349,11 +322,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             recipes = await coordinator.client.async_get_recipes()
             return {"rezepte": [r.to_dict() for r in recipes]}
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
 
     async def _handle_get_today(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
@@ -362,11 +331,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 expiring_days=coordinator.expiring_soon_days
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
         return today.to_dict()
 
     hass.services.async_register(

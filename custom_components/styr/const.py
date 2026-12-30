@@ -10,14 +10,19 @@ from homeassistant.const import Platform
 DOMAIN: Final = "styr"
 MANUFACTURER: Final = "Styr"
 
+# Shown in the form, because translations must not contain addresses
+EXAMPLE_URL: Final = "http://styr.local:3000"
+
+# Sensors first: Home Assistant writes the states in this order. An automation that
+# starts with a binary sensor then finds the matching list, not the one from before.
 PLATFORMS: Final[list[Platform]] = [
+    Platform.SENSOR,
+    Platform.TODO,
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.CALENDAR,
     Platform.EVENT,
     Platform.IMAGE,
-    Platform.SENSOR,
-    Platform.TODO,
 ]
 
 # Option keys and defaults

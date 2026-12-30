@@ -42,7 +42,7 @@ If you already run Styr outside of Home Assistant (for example with Docker Compo
 3. Open **Styr** in the list and install it.
 4. Enter your Styr URL and an API key with scope `haushalt` (created in Styr under **Einstellungen → Kurzbefehle**). If the setup does not open by itself, go to **Settings → Devices & Services → Add Integration → Styr**.
 
-On an older Home Assistant, copy `custom_components/styr` into the folder `custom_components` of your configuration, restart Home Assistant, and continue with step 4.
+On an older Home Assistant, from 2026.9 on, copy `custom_components/styr` into the folder `custom_components` of your configuration, restart Home Assistant, and continue with step 4.
 
 ## License
 

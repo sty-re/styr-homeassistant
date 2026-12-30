@@ -9,7 +9,7 @@
           "api_key": "API-Schlüssel"
         },
         "data_description": {
-          "url": "Basisadresse deiner Styr-Instanz, z. B. http://styr.local:3000",
+          "url": "Basisadresse deiner Styr-Instanz, z. B. {example_url}",
           "api_key": "Schlüssel beginnend mit styr_ (Bereich: haushalt)"
         }
       },
@@ -385,7 +385,7 @@
     },
     "instance_unreachable": {
       "title": "Styr-Instanz {name} nicht erreichbar",
-      "description": "Home Assistant konnte Styr unter {url} mehrfach nicht erreichen. Prüfe, ob Styr läuft und im Netzwerk erreichbar ist."
+      "description": "Home Assistant konnte Styr unter {url} mehrfach nicht erreichen. Prüfe, ob Styr läuft und ob die Adresse noch stimmt. Ändern lässt sie sich unter Einstellungen > Geräte & Dienste > Styr > Neu konfigurieren."
     }
   },
   "exceptions": {

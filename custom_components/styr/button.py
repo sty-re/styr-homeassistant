@@ -7,14 +7,12 @@ from datetime import timedelta
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .api import StyrApiError
-from .const import DOMAIN
 from .coordinator import StyrConfigEntry, StyrCoordinator
-from .entity import StyrEntity
+from .entity import StyrEntity, action_error
 
 PARALLEL_UPDATES = 1
 
@@ -47,11 +45,7 @@ class StyrAddMissingIngredientsButton(StyrEntity, ButtonEntity):
                 end_date=end.isoformat(),
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
 
         await asyncio.gather(
             self.coordinator.async_refresh_shopping_list(),

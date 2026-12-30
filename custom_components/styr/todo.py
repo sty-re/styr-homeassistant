@@ -17,7 +17,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .api import UNSET, StyrApiError, StyrNotFoundError, UnsetType
 from .const import DOMAIN
 from .coordinator import StyrConfigEntry, StyrCoordinator
-from .entity import StyrEntity
+from .entity import StyrEntity, action_error
 from .models import StyrShoppingItem
 
 PARALLEL_UPDATES = 1
@@ -140,11 +140,7 @@ class StyrShoppingListEntity(StyrEntity, TodoListEntity):
                     result.posten.id, completed=True
                 )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
 
         await self.coordinator.async_refresh_shopping_list()
 
@@ -211,11 +207,7 @@ class StyrShoppingListEntity(StyrEntity, TodoListEntity):
                 completed=completed_arg,
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
 
         await self.coordinator.async_refresh_shopping_list()
 
@@ -237,10 +229,6 @@ class StyrShoppingListEntity(StyrEntity, TodoListEntity):
                     except StyrNotFoundError:
                         continue
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
 
         await self.coordinator.async_refresh_shopping_list()

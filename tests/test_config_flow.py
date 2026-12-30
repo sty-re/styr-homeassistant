@@ -21,6 +21,7 @@ from custom_components.styr.const import (
     CONF_MEAL_PLAN_DAYS,
     CONF_POLLING_INTERVAL,
     DOMAIN,
+    EXAMPLE_URL,
 )
 from homeassistant import config_entries
 from homeassistant.const import CONF_API_KEY, CONF_URL
@@ -50,6 +51,7 @@ async def test_user_flow_success(
     )
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "user"
+    assert result["description_placeholders"] == {"example_url": EXAMPLE_URL}
 
     with patch("custom_components.styr.async_setup_entry", return_value=True):
         result2 = await hass.config_entries.flow.async_configure(
@@ -61,6 +63,15 @@ async def test_user_flow_success(
     assert result2["title"] == "Styr (Familie Beispiel)"
     assert result2["data"] == {CONF_URL: BASE_URL, CONF_API_KEY: API_KEY}
     assert result2["result"].unique_id == INSTANCE_ID
+
+
+@pytest.mark.parametrize(
+    "name", ["strings.json", "translations/en.json", "translations/de.json"]
+)
+def test_texts_contain_no_addresses(name: str) -> None:
+    """Hassfest rejects addresses in the texts, they come as placeholders."""
+    text = (Path("custom_components/styr") / name).read_text(encoding="utf-8")
+    assert not re.findall(r"https?://\w\S*", text)
 
 
 async def test_user_flow_rejects_pleje(

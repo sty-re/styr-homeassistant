@@ -68,7 +68,7 @@ Home Assistant hides most options without a value until you turn on **Show unuse
 | `ha_ingress_registration` | `invited` | `invited` (`HA_INGRESS_ANMELDUNG=eingeladen`) automatically creates only the first Styr account on first Ingress open. Everyone else needs a separate Styr account, created from an invitation link at the direct address. They sign in with it there, and also in the sidebar if the account has a password; `all` (`alle`) auto-creates a Styr account for every Home Assistant user opening Ingress. |
 | `local_accounts` | `auto` | `auto` lets Styr enable local accounts unless OIDC is configured; `on` / `off` force `LOKALE_KONTEN=an` / `aus`. |
 | `origin` | *(unset)* | Optional public `ORIGIN` URL (e.g. `https://styr.example.com`). Used for direct access and shareable invite links; works alongside Home Assistant Ingress. |
-| `vapid_subject` | *(unset)* | Optional `VAPID_SUBJECT` contact (e.g. `mailto:admin@example.com`). Defaults to `origin` if HTTPS, otherwise `https://sty.re`. |
+| `vapid_subject` | *(unset)* | Optional `VAPID_SUBJECT` contact (e.g. `mailto:admin@example.com`). Defaults to `https://sty.re`. |
 | `open_food_facts` | `false` | Enables barcode lookup on Open Food Facts (`OPEN_FOOD_FACTS=an`). |
 | `open_food_facts_contact` | *(unset)* | Optional contact string sent to Open Food Facts (`OFF_KONTAKT`). |
 | `scan_stations` | `false` | Turns on [scan stations](https://docs.sty.re/scanstation/) (`STATIONEN=an`). They need direct access. |
@@ -106,6 +106,8 @@ This app uses Home Assistant's **hot backup** lifecycle (`backup_pre` and `backu
 3. After archiving completes, `styr-backup-post` removes `/data/backup/styr.dump` to reclaim disk space.
 4. On **restore**, if `/data/backup/styr.dump` is present in `/data`, the app initializes a fresh PostgreSQL 18 cluster, restores the dump atomically via `pg_restore --single-transaction`, removes the dump file, and runs any pending migrations. The cluster it replaces is kept in `/data/postgres.pre-restore` until the app has started once more. If a backup was created while the app was stopped, PostgreSQL starts directly from the cleanly shut-down `/data/postgres` cluster.
 5. If a backup breaks off before step 3, the dump stays behind. On the next start, the app sees that the database is newer, leaves it alone, and renames the dump to `styr.dump.unused`.
+
+If you get a Docker server later, a Home Assistant backup is enough to [move Styr there](https://docs.sty.re/home-assistant/#von-der-app-nach-docker-umziehen) (in German). There is no way back into the app.
 
 ## Permissions and Security
 

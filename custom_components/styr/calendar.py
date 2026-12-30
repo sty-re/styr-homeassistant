@@ -18,7 +18,7 @@ from homeassistant.util import dt as dt_util
 from .api import UNSET, StyrApiError, UnsetType
 from .const import DOMAIN, MAX_MEAL_PLAN_QUERY_DAYS
 from .coordinator import StyrConfigEntry, StyrCoordinator
-from .entity import StyrEntity
+from .entity import StyrEntity, action_error
 from .models import StyrMealPlanEntry
 
 PARALLEL_UPDATES = 1
@@ -113,11 +113,7 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
                     end_date=chunk_end.isoformat(),
                 )
             except StyrApiError as err:
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN,
-                    translation_key="api_error",
-                    translation_placeholders={"error": err.message},
-                ) from err
+                raise action_error(err) from err
             events.extend(self._to_calendar_event(entry) for entry in plan.eintraege)
             cursor = chunk_end + timedelta(days=1)
 
@@ -160,11 +156,7 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
                     free_text=summary,
                 )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
 
         await self.coordinator.async_refresh_meal_plan()
 
@@ -221,11 +213,7 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
                 free_text=free_text,
             )
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
 
         await self.coordinator.async_refresh_meal_plan()
 
@@ -239,10 +227,6 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
         try:
             await self.coordinator.client.async_delete_meal_plan_entry(uid)
         except StyrApiError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="api_error",
-                translation_placeholders={"error": err.message},
-            ) from err
+            raise action_error(err) from err
 
         await self.coordinator.async_refresh_meal_plan()

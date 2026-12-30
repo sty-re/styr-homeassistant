@@ -9,7 +9,7 @@
           "api_key": "API key"
         },
         "data_description": {
-          "url": "Base URL of your Styr instance, e.g. http://styr.local:3000",
+          "url": "Base URL of your Styr instance, e.g. {example_url}",
           "api_key": "Bearer key starting with styr_ (scope: haushalt)"
         }
       },
@@ -385,7 +385,7 @@
     },
     "instance_unreachable": {
       "title": "Styr instance {name} is unreachable",
-      "description": "Home Assistant could not reach Styr at {url} across multiple attempts. Check that Styr is running and reachable on the network."
+      "description": "Home Assistant could not reach Styr at {url} across multiple attempts. Check whether Styr is running and whether the address is still right. You can change it under Settings > Devices & services > Styr > Reconfigure."
     }
   },
   "exceptions": {

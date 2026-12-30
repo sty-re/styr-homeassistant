@@ -14,6 +14,7 @@ from custom_components.styr.const import (
     CONF_EXPIRING_SOON_DAYS,
     CONF_MEAL_PLAN_DAYS,
     DOMAIN,
+    PLATFORMS,
     SSE_EVENT_COOKING_TIMER_FINISHED,
     SSE_EVENT_STATION_SCAN,
     SSE_EVENT_STOCK_BELOW_MIN,
@@ -29,7 +30,13 @@ from homeassistant.components.todo import (
     DOMAIN as TODO_DOMAIN,
     TodoServices,
 )
-from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON, STATE_UNKNOWN
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    STATE_OFF,
+    STATE_ON,
+    STATE_UNKNOWN,
+    Platform,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -62,6 +69,11 @@ async def _setup(
     mock_standard_endpoints(aioclient_mock, **overrides)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+
+
+def test_sensors_come_first() -> None:
+    """Test sensors know the new values when a binary sensor starts an automation."""
+    assert PLATFORMS.index(Platform.SENSOR) < PLATFORMS.index(Platform.BINARY_SENSOR)
 
 
 async def test_todo_platform_crud_and_bulk_clear(
@@ -242,6 +254,31 @@ async def test_todo_platform_crud_and_bulk_clear(
     )
 
 
+async def test_action_without_an_answer(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    disable_sse: None,
+) -> None:
+    """Test somebody who adds an item is not told about sockets."""
+    await _setup(hass, aioclient_mock, mock_config_entry)
+    aioclient_mock.post(
+        f"{BASE_URL}/api/v1/liste",
+        exc=aiohttp.ClientError("Cannot connect to host styr:3000 ssl:default"),
+    )
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            TODO_DOMAIN,
+            TodoServices.ADD_ITEM,
+            {
+                ATTR_ENTITY_ID: "todo.styr_familie_beispiel_shopping_list",
+                ATTR_ITEM: "Milch",
+            },
+            blocking=True,
+        )
+    assert str(err.value) == "Failed to connect to the Styr instance"
+
+
 async def test_todo_api_error_raises_ha_error(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -254,7 +291,7 @@ async def test_todo_api_error_raises_ha_error(
     aioclient_mock.post(
         f"{BASE_URL}/api/v1/liste", status=400, json={"fehler": "Zu lang"}
     )
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError, match="returned an error: Zu lang"):
         await hass.services.async_call(
             TODO_DOMAIN,
             TodoServices.ADD_ITEM,
