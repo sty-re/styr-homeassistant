@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5
+
+- If Pleje or Kvit was still starting when you opened **Einstellungen › Verbindungen**, reopen it once both apps are running. Styr looks again right away instead of waiting a minute.
+- Styr now explains how Kvit 0.8.9 or later reads receipt items and quantities from Paperless text without AI.
+
 ## 0.3.4
 
 Styr and [Kvit](https://github.com/bryggers/kvit-homeassistant) now find each other on the same Home Assistant. In Styr, open **Einstellungen › Verbindungen**, then choose **Verbinden** next to Kvit. Compare the numbers and select **Erlauben** in Kvit only if they match.

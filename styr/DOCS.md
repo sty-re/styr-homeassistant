@@ -24,9 +24,11 @@ Install [Kvit](https://github.com/bryggers/kvit-homeassistant) on the same Home 
 2. Open Styr from the sidebar. Under **Einstellungen › Verbindungen**, choose **Verbinden** next to **Kvit**.
 3. Compare the two numbers. If they match, select **Erlauben** in Kvit. Styr gives Kvit a key limited to receipts. You can revoke it with **Verbindung trennen**.
 
+If Kvit or Pleje is missing, reopen **Einstellungen › Verbindungen** once both apps are running.
+
 After pairing, **Kvit in Home Assistant** opens the Kvit app page for Home Assistant administrators. Choose **Open Web UI** and then **Kvit öffnen**. You can also use Kvit's own address, normally on port 3400 on your local network. If Kvit provides a fixed address, **Kvit öffnen** in Styr takes you there directly.
 
-Kvit needs an image model to read individual items on new receipts. Kvit 0.8.6 for Home Assistant has no setting for this yet. Styr's recipe settings apply only to Styr.
+Kvit 0.8.9 or later can read items and quantities from Paperless text without AI. In Home Assistant, open **Einstellungen › Apps › Kvit › Konfiguration** and select **Paperless** under **Kassenbons automatisch erkennen**. An update keeps your previous choice, including **Aus**.
 
 ## Direct Access (iPhone Home-Screen App & Web Push)
 
