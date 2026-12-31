@@ -33,6 +33,8 @@ On first start, the app creates a dedicated system API key (without creating a u
 
 See [styr/DOCS.md](styr/DOCS.md) or [docs.sty.re/home-assistant](https://docs.sty.re/home-assistant/) for configuration options, direct HTTPS access (for the iPhone home-screen PWA, Web Push, and shareable invite links), and backup/restore details.
 
+If [Kvit](https://github.com/bryggers/kvit-homeassistant) runs on the same Home Assistant, [compare the numbers in both apps](styr/DOCS.md#pair-with-kvit) to pair them. You can leave Styr's host port closed.
+
 ## Installing the Integration via the Marketplace (External Styr Instance)
 
 If you already run Styr outside of Home Assistant (for example with Docker Compose) or prefer managing integration updates through the Marketplace of Home Assistant 2026.11 or newer:

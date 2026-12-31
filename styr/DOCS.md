@@ -16,6 +16,18 @@
 
 > **Using the Marketplace instead?** If you prefer to manage the `styr` integration through the Marketplace, disable `install_integration` in the app configuration before starting (or anytime afterward).
 
+## Pair with Kvit
+
+Install [Kvit](https://github.com/bryggers/kvit-homeassistant) on the same Home Assistant and connect it to Paperless. Pairing works without the Styr integration or a host port for Styr.
+
+1. Open Kvit and sign in with your personal Paperless superuser account. Leave its service account on read-only access.
+2. Open Styr from the sidebar. Under **Einstellungen › Verbindungen**, choose **Verbinden** next to **Kvit**.
+3. Compare the two numbers. If they match, select **Erlauben** in Kvit. Styr gives Kvit a key limited to receipts. You can revoke it with **Verbindung trennen**.
+
+After pairing, **Kvit in Home Assistant** opens the Kvit app page for Home Assistant administrators. Choose **Open Web UI** and then **Kvit öffnen**. You can also use Kvit's own address, normally on port 3400 on your local network. If Kvit provides a fixed address, **Kvit öffnen** in Styr takes you there directly.
+
+Kvit needs an image model to read individual items on new receipts. Kvit 0.8.6 for Home Assistant has no setting for this yet. Styr's recipe settings apply only to Styr.
+
 ## Direct Access (iPhone Home-Screen App & Web Push)
 
 By default, Styr is only reachable through Home Assistant Ingress and exposes no host port. This is enough for desktop browsers and quick access inside the Home Assistant Companion App.

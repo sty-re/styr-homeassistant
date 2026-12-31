@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.4
+
+Styr and [Kvit](https://github.com/bryggers/kvit-homeassistant) now find each other on the same Home Assistant. In Styr, open **Einstellungen › Verbindungen**, then choose **Verbinden** next to Kvit. Compare the numbers and select **Erlauben** in Kvit only if they match.
+
+- Sign in to Kvit with a personal Paperless superuser account. The service account can stay read-only.
+- Styr issues a key limited to receipts. You can leave the Styr port closed.
+- Without a fixed Kvit address, **Kvit in Home Assistant** takes Home Assistant administrators to the Kvit app page.
+
+Kvit 0.8.6 for Home Assistant has no setting for the image model needed to identify items on new receipts. Pairing works independently of this setting.
+
 ## 0.3.3
 
 - No other page can embed Styr anymore. The app in the sidebar is not affected. If you also show Styr on a dashboard as a webpage, that card stays empty.
