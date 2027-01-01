@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.7
+
+New connections start with daily counts. Under **Einstellungen › Kurzbefehle** in Styr, choose what to share from the shopping list, pantry, meal plan, recipes and cooking sessions. Allow changes separately. Existing keys keep their permissions.
+
+- Check what expires today, what has already expired, missing ingredients, cookable recipes and active timers. Ask Assist nine questions in English or German.
+- To reconnect or change the address, leave the key field blank and confirm the number in Styr.
+- **If your automations use names or amounts in events**, grant read access in Styr and enable **Store event details** in Home Assistant. Event details are off by default. Previous history remains available.
+
 ## 0.3.6
 
 - If you run Styr 0.3.6 or later in Docker, enter its address in Home Assistant and leave the API key blank. Open the link, compare the six-digit number in both apps and approve the connection in Styr. Confirm in Home Assistant within five minutes.
