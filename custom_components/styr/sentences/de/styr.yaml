@@ -3,8 +3,45 @@ intents:
   StyrWhatsForDinner:
     data:
       - sentences:
-          - "was (gibt es|gibts|gibt's) heute [abend|mittags] zu essen"
-          - "was (essen|kochen) wir heute [abend|mittags]"
-          - "was steht heute auf dem essensplan"
-          - "was ist heute [zum essen] geplant"
-          - "welches gericht gibt es heute"
+          - "was (gibt es|gibts|gibt's) heute [abend|mittags] zu essen [im {household}]"
+          - "was (essen|kochen) wir heute [abend|mittags] [im {household}]"
+          - "was steht heute auf dem essensplan [im {household}]"
+          - "was ist heute [zum essen] geplant [im {household}]"
+          - "welches gericht gibt es heute [im {household}]"
+  StyrStatus:
+    data:
+      - sentences:
+          - "was steht auf (der|meiner) einkaufsliste [im {household}]"
+        slots:
+          topic: "list"
+      - sentences:
+          - "was müssen wir nachkaufen [im {household}]"
+        slots:
+          topic: "restock"
+      - sentences:
+          - "was läuft (bald|demnächst) ab [im {household}]"
+        slots:
+          topic: "expiry"
+      - sentences:
+          - "was ist [schon] abgelaufen [im {household}]"
+        slots:
+          topic: "expired"
+      - sentences:
+          - "was (essen|kochen) wir morgen [im {household}]"
+        slots:
+          topic: "tomorrow"
+      - sentences:
+          - "was fehlt [uns] für das essen heute [im {household}]"
+        slots:
+          topic: "missing"
+      - sentences:
+          - "was können wir [jetzt] kochen [im {household}]"
+        slots:
+          topic: "cookable"
+      - sentences:
+          - "wie viele kochtimer laufen [gerade] [im {household}]"
+        slots:
+          topic: "timers"
+lists:
+  household:
+    wildcard: true

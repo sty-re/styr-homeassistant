@@ -71,12 +71,18 @@ class StyrShoppingListEntity(StyrEntity, TodoListEntity):
     """Two-way Home Assistant to-do list backed by Styr's shopping list."""
 
     _attr_translation_key = "shopping_list"
-    _attr_supported_features = (
+    permissions = ("liste",)
+    _write_features = (
         TodoListEntityFeature.CREATE_TODO_ITEM
         | TodoListEntityFeature.UPDATE_TODO_ITEM
         | TodoListEntityFeature.DELETE_TODO_ITEM
         | TodoListEntityFeature.SET_DESCRIPTION_ON_ITEM
     )
+
+    @property
+    def supported_features(self) -> int:
+        """Only offer edits when this key allows them."""
+        return self._write_features if self.coordinator.allows("liste", "liste_aendern") else 0
 
     def __init__(self, coordinator: StyrCoordinator) -> None:
         """Initialize the shopping list entity."""
@@ -116,6 +122,7 @@ class StyrShoppingListEntity(StyrEntity, TodoListEntity):
 
     async def async_create_todo_item(self, item: TodoItem) -> None:
         """Add a new item to the Styr shopping list."""
+        self.coordinator.require("liste", "liste_aendern")
         summary = (item.summary or "").strip()
         if not summary:
             raise HomeAssistantError(
@@ -142,10 +149,11 @@ class StyrShoppingListEntity(StyrEntity, TodoListEntity):
         except StyrApiError as err:
             raise action_error(err) from err
 
-        await self.coordinator.async_refresh_shopping_list()
+        await self.coordinator.async_refresh()
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
         """Rename, edit quantity/note, or check/uncheck a shopping list item."""
+        self.coordinator.require("liste", "liste_aendern")
         if not item.uid:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
@@ -209,10 +217,11 @@ class StyrShoppingListEntity(StyrEntity, TodoListEntity):
         except StyrApiError as err:
             raise action_error(err) from err
 
-        await self.coordinator.async_refresh_shopping_list()
+        await self.coordinator.async_refresh()
 
     async def async_delete_todo_items(self, uids: list[str]) -> None:
         """Delete one or more items, using Styr's bulk clear when deleting all completed."""
+        self.coordinator.require("liste", "liste_aendern")
         if not uids:
             return
 
@@ -231,4 +240,4 @@ class StyrShoppingListEntity(StyrEntity, TodoListEntity):
         except StyrApiError as err:
             raise action_error(err) from err
 
-        await self.coordinator.async_refresh_shopping_list()
+        await self.coordinator.async_refresh()

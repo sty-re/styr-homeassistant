@@ -10,12 +10,12 @@
         },
         "data_description": {
           "url": "Basisadresse deiner Styr-Instanz, z. B. {example_url}",
-          "api_key": "Alternativ kannst du in Styr unter Einstellungen › Kurzbefehle einen Schlüssel für den Haushalt anlegen."
+          "api_key": "Alternativ kannst du unter Einstellungen › Kurzbefehle › Für Home Assistant … einen Schlüssel anlegen."
         }
       },
       "pair": {
         "title": "Verbindung in Styr bestätigen",
-        "description": "[Styr öffnen]({url}) und die Zahl mit **{user_code}** vergleichen. Tippe nur bei gleicher Zahl auf **Erlauben**. Gehe dann hier weiter.\n\nÖffnest du Styr im Browser unter einer anderen Adresse, gib dort unter **Home Assistant** die Zahl ein. Sie gilt fünf Minuten."
+        "description": "[Styr öffnen]({url}) und die Zahl mit **{user_code}** vergleichen. Wähle die Freigaben und tippe nur bei gleicher Zahl auf **Erlauben**. Gehe dann hier weiter.\n\nÖffnest du Styr im Browser unter einer anderen Adresse, gib dort unter **Home Assistant** die Zahl ein. Sie gilt fünf Minuten."
       },
       "hassio_confirm": {
         "title": "Styr-App gefunden",
@@ -23,14 +23,14 @@
       },
       "reauth_confirm": {
         "title": "Styr erneut anmelden",
-        "description": "Der API-Schlüssel für {url} wurde abgewiesen oder hat nicht den Bereich „Haushalt“. Erstelle einen neuen Schlüssel unter Einstellungen › Kurzbefehle und gib ihn hier ein.",
+        "description": "Der bisherige Schlüssel für {url} funktioniert nicht mehr. Lass das Feld leer und bestätige die neue Verbindung in Styr. Du kannst auch einen neuen Schlüssel eingeben.",
         "data": {
           "api_key": "API-Schlüssel"
         }
       },
       "reconfigure": {
         "title": "Styr neu einrichten",
-        "description": "Aktualisiere Adresse oder API-Schlüssel deiner Styr-Instanz.",
+        "description": "Gib die Adresse desselben Haushalts ein. Lass das Schlüsselfeld leer und bestätige die Zahl in Styr oder gib einen passenden Schlüssel ein.",
         "data": {
           "url": "Adresse (URL)",
           "api_key": "API-Schlüssel"
@@ -73,12 +73,14 @@
         "data": {
           "expiring_soon_days": "Zeitraum für „Bald ablaufend“ (Tage)",
           "meal_plan_days": "Essensplan-Vorschau (Tage)",
-          "polling_interval": "Abrufintervall bei Ausfall des Live-Streams (Sekunden)"
+          "polling_interval": "Abrufintervall bei Ausfall des Live-Streams (Sekunden)",
+          "event_details": "Details in Ereignissen speichern"
         },
         "data_description": {
           "expiring_soon_days": "Anzahl Tage im Voraus, die im Sensor „Bald ablaufend“ gezählt werden.",
           "meal_plan_days": "Zeitraum für den Essensplan und den Knopf „Fehlende Zutaten auf die Liste“.",
-          "polling_interval": "Abrufintervall als Rückfall, solange der Ereignisstrom nicht verbunden ist."
+          "polling_interval": "Abrufintervall als Rückfall, solange der Ereignisstrom nicht verbunden ist.",
+          "event_details": "Mit Freigabe in Styr können Artikelnamen, Stationen und Kochtexte im Verlauf und in Automationen erscheinen. Vorhandene Einträge bleiben beim Ausschalten erhalten."
         }
       }
     }
@@ -90,6 +92,18 @@
       },
       "sse_connected": {
         "name": "Live-Verbindung"
+      },
+      "meal_planned": {
+        "name": "Essen heute geplant"
+      },
+      "ingredients_missing": {
+        "name": "Zutaten fehlen heute"
+      },
+      "cooking": {
+        "name": "Es wird gekocht"
+      },
+      "timer_running": {
+        "name": "Kochtimer läuft"
       }
     },
     "button": {
@@ -164,6 +178,42 @@
       },
       "active_cooking_sessions": {
         "name": "Aktive Kochsitzungen"
+      },
+      "expired_items": {
+        "name": "Datum überschritten"
+      },
+      "due_today": {
+        "name": "Datum heute erreicht"
+      },
+      "shopping_list_completed": {
+        "name": "Abgehakte Posten"
+      },
+      "shopping_suggestions": {
+        "name": "Bald wieder dran"
+      },
+      "today_missing": {
+        "name": "Fehlende Zutaten heute"
+      },
+      "today_meals": {
+        "name": "Gerichte heute"
+      },
+      "planned_days": {
+        "name": "Tage mit Essensplan"
+      },
+      "cookable": {
+        "name": "Kochbare Rezepte"
+      },
+      "almost_cookable": {
+        "name": "Fast kochbare Rezepte"
+      },
+      "active_timers": {
+        "name": "Laufende Kochtimer"
+      },
+      "stock_items": {
+        "name": "Vorratsposten mit Bestand"
+      },
+      "last_update": {
+        "name": "Letzter erfolgreicher Abruf"
       }
     },
     "todo": {
@@ -437,6 +487,9 @@
     },
     "plan_meal_missing_target": {
       "message": "Bitte „recipe_id“ oder „free_text“ angeben."
+    },
+    "permission": {
+      "message": "Prüfe die Freigaben in Styr unter Einstellungen › Kurzbefehle."
     }
   }
 }

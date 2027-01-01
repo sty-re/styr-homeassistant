@@ -58,7 +58,7 @@ try {
 			LIMIT 1
 		`;
 		if (rows.length > 0 && rows[0].bereich === 'haushalt') {
-			console.log(`Discovery system API key is active (prefix: ${existingKey.slice(0, 9)}...).`);
+			console.log('Discovery system API key is active.');
 			process.exit(0);
 		}
 		console.log('Stored discovery API key is missing or revoked in database; rotating key.');
@@ -79,6 +79,17 @@ try {
 			INSERT INTO api_schluessel (benutzer_id, system, name, hash, anfang, bereich)
 			VALUES (NULL, true, ${KEY_NAME}, ${newHash}, ${prefix}, 'haushalt')
 		`;
+		// Older app images have no grants column. Existing keys keep their grants.
+		const columns = await tx`
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = current_schema() AND table_name = 'api_schluessel' AND column_name = 'freigaben'
+		`;
+		if (columns.length) {
+			await tx`
+				UPDATE api_schluessel SET freigaben = '{}'::jsonb
+				WHERE hash = ${newHash}
+			`;
+		}
 	});
 
 	const tmpFile = `${KEY_FILE}.tmp.${process.pid}`;
@@ -86,7 +97,7 @@ try {
 	chmodSync(tmpFile, 0o600);
 	renameSync(tmpFile, KEY_FILE);
 
-	console.log(`Generated new discovery system API key (prefix: ${prefix}..., scope: haushalt).`);
+	console.log('Generated new discovery system API key.');
 } finally {
 	await sql.end();
 }

@@ -37,11 +37,17 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
     """Calendar entity representing the Styr meal plan."""
 
     _attr_translation_key = "meal_plan"
-    _attr_supported_features = (
+    permissions = ("essen",)
+    _write_features = (
         CalendarEntityFeature.CREATE_EVENT
         | CalendarEntityFeature.UPDATE_EVENT
         | CalendarEntityFeature.DELETE_EVENT
     )
+
+    @property
+    def supported_features(self) -> int:
+        """Only offer edits when this key allows them."""
+        return self._write_features if self.coordinator.allows("essen", "essen_aendern") else 0
 
     def __init__(self, coordinator: StyrCoordinator) -> None:
         """Initialize the meal plan calendar entity."""
@@ -70,7 +76,7 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
     @property
     def event(self) -> CalendarEvent | None:
         """Return today's or the next upcoming planned meal."""
-        today_iso = dt_util.now().date().isoformat()
+        today_iso = self.coordinator.data.today.heute
         for entry in self.coordinator.data.meal_plan.eintraege:
             if entry.datum >= today_iso:
                 return self._to_calendar_event(entry)
@@ -83,6 +89,7 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
         end_date: datetime,
     ) -> list[CalendarEvent]:
         """Return all planned meals in a given datetime range, chunking <= 90 days."""
+        self.coordinator.require("essen")
         local_start = dt_util.as_local(start_date).date()
         local_end_dt = dt_util.as_local(end_date)
         # Exclusive end: if end_date is exactly midnight, the last inclusive day is previous day
@@ -121,6 +128,7 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
 
     async def async_create_event(self, **kwargs: Any) -> None:
         """Create a planned meal from a Home Assistant calendar event."""
+        self.coordinator.require("essen", "essen_aendern")
         summary = str(kwargs.get("summary", "")).strip()
         dtstart = kwargs.get("dtstart")
         if not summary or dtstart is None:
@@ -158,7 +166,7 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
         except StyrApiError as err:
             raise action_error(err) from err
 
-        await self.coordinator.async_refresh_meal_plan()
+        await self.coordinator.async_refresh()
 
     async def async_update_event(
         self,
@@ -168,6 +176,7 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
         recurrence_range: str | None = None,
     ) -> None:
         """Move or edit a planned meal in Styr."""
+        self.coordinator.require("essen", "essen_aendern")
         meal_date: str | UnsetType = UNSET
         dtstart = event.get("dtstart")
         if dtstart is not None:
@@ -215,7 +224,7 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
         except StyrApiError as err:
             raise action_error(err) from err
 
-        await self.coordinator.async_refresh_meal_plan()
+        await self.coordinator.async_refresh()
 
     async def async_delete_event(
         self,
@@ -224,9 +233,10 @@ class StyrMealPlanCalendarEntity(StyrEntity, CalendarEntity):
         recurrence_range: str | None = None,
     ) -> None:
         """Remove a planned meal from Styr."""
+        self.coordinator.require("essen", "essen_aendern")
         try:
             await self.coordinator.client.async_delete_meal_plan_entry(uid)
         except StyrApiError as err:
             raise action_error(err) from err
 
-        await self.coordinator.async_refresh_meal_plan()
+        await self.coordinator.async_refresh()

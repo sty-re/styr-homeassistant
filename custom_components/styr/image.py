@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .api import StyrApiError
+from .api import StyrApiError, StyrAuthError
 from .coordinator import StyrConfigEntry, StyrCoordinator
 from .entity import StyrEntity
 
@@ -30,6 +30,7 @@ async def async_setup_entry(
 class StyrTodaysRecipeImageEntity(StyrEntity, ImageEntity):
     """Image entity displaying the photo of today's planned recipe."""
 
+    permissions = ("essen",)
     _attr_translation_key = "todays_recipe_image"
 
     def __init__(
@@ -48,6 +49,8 @@ class StyrTodaysRecipeImageEntity(StyrEntity, ImageEntity):
 
     def _today_recipe_with_photo(self) -> tuple[str | None, str | None]:
         """Return (recipe_id, modified_marker) for today's first meal that has a photo."""
+        if not self.available:
+            return None, None
         data = self.coordinator.data
         for meal in data.today.essen_heute:
             if meal.rezept_id and meal.bild_url:
@@ -91,6 +94,9 @@ class StyrTodaysRecipeImageEntity(StyrEntity, ImageEntity):
             result = await self.coordinator.client.async_get_recipe_image(
                 recipe_id, etag=self._recipe_image_etag
             )
+        except StyrAuthError:
+            self._recipe_image_bytes = self._recipe_image_etag = None
+            return None
         except StyrApiError as err:
             _LOGGER.debug("Failed to fetch recipe photo for %s: %s", recipe_id, err)
             return self._recipe_image_bytes
@@ -103,6 +109,8 @@ class StyrTodaysRecipeImageEntity(StyrEntity, ImageEntity):
         if result.not_modified and self._recipe_image_bytes is not None:
             return self._recipe_image_bytes
 
+        if recipe_id != self._current_recipe_id or not self.available:
+            return None
         self._recipe_image_bytes = result.data
         self._recipe_image_etag = result.etag
         if result.content_type:

@@ -576,7 +576,7 @@ async def test_sensors_and_binary_sensors_and_options(
     assert expires_today.state == STATE_ON
     assert expires_today.attributes["expiring_today"] == ["Milch"]
 
-    # Verify disabled-by-default entities are registered as disabled
+    # The overview and live connection are included on new installations.
     ent_reg = er.async_get(hass)
     for unique_suffix in (
         "meal_plan_missing_ingredients",
@@ -591,9 +591,7 @@ async def test_sensors_and_binary_sensors_and_options(
         assert ent_id is not None
         reg_entry = ent_reg.async_get(ent_id)
         assert reg_entry is not None
-        assert reg_entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-        # Enable them and verify values after reload
-        ent_reg.async_update_entity(ent_id, disabled_by=None)
+        assert reg_entry.disabled_by is None
 
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
@@ -705,8 +703,12 @@ async def test_event_entities(
     mock_config_entry: MockConfigEntry,
     disable_sse: None,
 ) -> None:
-    """Test event entities update when coordinator dispatches structured SSE events."""
-    await _setup(hass, aioclient_mock, mock_config_entry)
+    """Details are available when explicitly enabled."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(mock_config_entry, options={"event_details": True})
+    mock_standard_endpoints(aioclient_mock)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
 
     coordinator = mock_config_entry.runtime_data
 

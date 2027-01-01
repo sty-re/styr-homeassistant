@@ -205,3 +205,38 @@ async def test_manual_retry(
     assert API_KEY not in caplog.text
     assert result["data_schema"] is not None
     assert all(not k.description for k in result["data_schema"].schema if k == CONF_API_KEY)
+
+
+@pytest.mark.parametrize("source", ["reauth", "reconfigure"])
+@pytest.mark.parametrize("same_household", [True, False])
+async def test_pair_again(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry, source: str, same_household: bool,
+) -> None:
+    """Replace a key by approval only for the household already connected."""
+    mock_config_entry.add_to_hass(hass)
+    if source == "reauth":
+        form = await mock_config_entry.start_reauth_flow(hass)
+        url = BASE_URL
+        inputs = {}
+    else:
+        form = await mock_config_entry.start_reconfigure_flow(hass)
+        url = "http://new-styr.test"
+        inputs = {CONF_URL: url}
+    endpoint = f"{url}/api/v1/home-assistant"
+    aioclient_mock.post(endpoint, json=START)
+    flows = hass.config_entries.flow
+    pair = await flows.async_configure(form["flow_id"], inputs)
+    assert pair["step_id"] == "pair"
+    assert pair["description_placeholders"]["url"].startswith(url + "/")
+    assert "Authorization" not in (aioclient_mock.mock_calls[0][3] or {})
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(endpoint, json={"api_key": "styr_newkey"})
+    info = INFO_PAYLOAD if same_household else {**INFO_PAYLOAD, "instanz_id": "other"}
+    aioclient_mock.get(f"{url}/api/v1/info", json=info)
+    with patch("custom_components.styr.async_setup_entry", return_value=True):
+        result = await flows.async_configure(pair["flow_id"], {})
+        await hass.async_block_till_done()
+    assert result["reason"] == (f"{source}_successful" if same_household else "wrong_instance")
+    assert mock_config_entry.data[CONF_URL] == (url if same_household else BASE_URL)
+    assert mock_config_entry.data[CONF_API_KEY] == ("styr_newkey" if same_household else API_KEY)

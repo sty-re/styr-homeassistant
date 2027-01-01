@@ -3,7 +3,44 @@ intents:
   StyrWhatsForDinner:
     data:
       - sentences:
-          - "what('s| is) for (dinner|lunch) today"
-          - "what are we (eating|having|cooking) [for dinner] today"
-          - "what('s| is) on the meal plan today"
-          - "what meal is planned [for] today"
+          - "what('s| is) for (dinner|lunch) today [at {household}]"
+          - "what are we (eating|having|cooking) [for dinner] today [at {household}]"
+          - "what('s| is) on the meal plan today [at {household}]"
+          - "what meal is planned [for] today [at {household}]"
+  StyrStatus:
+    data:
+      - sentences:
+          - "what is on (the|my) shopping list [at {household}]"
+        slots:
+          topic: "list"
+      - sentences:
+          - "what do we need to restock [at {household}]"
+        slots:
+          topic: "restock"
+      - sentences:
+          - "what expires soon [at {household}]"
+        slots:
+          topic: "expiry"
+      - sentences:
+          - "what has expired [at {household}]"
+        slots:
+          topic: "expired"
+      - sentences:
+          - "what is for dinner tomorrow [at {household}]"
+        slots:
+          topic: "tomorrow"
+      - sentences:
+          - "what is missing for dinner today [at {household}]"
+        slots:
+          topic: "missing"
+      - sentences:
+          - "what can we cook [now] [at {household}]"
+        slots:
+          topic: "cookable"
+      - sentences:
+          - "how many cooking timers are running [at {household}]"
+        slots:
+          topic: "timers"
+lists:
+  household:
+    wildcard: true

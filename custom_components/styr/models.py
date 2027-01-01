@@ -40,6 +40,13 @@ class StyrInfo:
     # Older Styr releases send neither.
     link: str | None = None
     ha_pfad: str | None = None
+    freigaben: dict[str, bool] | None = None
+
+    def allows(self, *permissions: str) -> bool:
+        """Only legacy keys without a grant list have full access."""
+        grants = self.freigaben
+        return grants is None or all(grants.get(key) is True for key in permissions)
+
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> StyrInfo:
@@ -53,11 +60,17 @@ class StyrInfo:
         features = data.get("funktionen", {})
         if not isinstance(features, dict):
             raise TypeError("Invalid Styr feature flags")
+        grants = data.get("freigaben")
+        if "freigaben" in data and (
+            not isinstance(grants, dict) or any(type(v) is not bool for v in grants.values())
+        ):
+            raise ValueError("Invalid Styr permissions")
         raw_name = data.get("haushalt_name")
         link, ha_pfad = data.get("link"), data.get("ha_pfad")
         return cls(
             version=str(data["version"]),
             instanz_id=instance_id,
+            freigaben=grants,
             haushalt_name=str(raw_name) if isinstance(raw_name, str) and raw_name else None,
             funktionen=StyrFeatures.from_dict(features),
             link=link if isinstance(link, str) and link else None,
@@ -104,7 +117,7 @@ class StyrMissingIngredient:
     einheit: str | None
     vorhanden: float | None
     zustand: str
-    auf_der_liste: bool
+    auf_der_liste: bool | None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> StyrMissingIngredient:
@@ -116,7 +129,7 @@ class StyrMissingIngredient:
             einheit=str(data["einheit"]) if data.get("einheit") is not None else None,
             vorhanden=float(data["vorhanden"]) if data.get("vorhanden") is not None else None,
             zustand=str(data["zustand"]),
-            auf_der_liste=bool(data.get("auf_der_liste", False)),
+            auf_der_liste=data.get("auf_der_liste"),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -221,7 +234,6 @@ class StyrCookingSession:
 
     rezept_id: str
     titel: str
-    namen: list[str]
     schritt: int
     schritte: int
     text: str | None
@@ -233,7 +245,6 @@ class StyrCookingSession:
         return cls(
             rezept_id=str(data.get("rezept_id") or data.get("rezeptId", "")),
             titel=str(data["titel"]),
-            namen=[str(n) for n in data.get("namen") or []],
             schritt=int(data["schritt"]),
             schritte=int(data["schritte"]),
             text=str(data["text"]) if data.get("text") is not None else None,
@@ -245,7 +256,6 @@ class StyrCookingSession:
         return {
             "rezept_id": self.rezept_id,
             "titel": self.titel,
-            "namen": list(self.namen),
             "schritt": self.schritt,
             "schritte": self.schritte,
             "text": self.text,
@@ -270,11 +280,38 @@ class StyrToday:
     woche: list[StyrWeekDay]
     bald_dran: list[str]
     kochen: list[StyrCookingSession]
+    zahlen: dict[str, int] = field(default_factory=dict)
+    omitted: frozenset[str] = frozenset()
+
+    def count(self, key: str) -> int:
+        """Use explicit totals when the server withholds individual details."""
+        if key in self.zahlen:
+            return self.zahlen[key]
+        return {
+            "abgelaufen": sum(a.tage_bis < 0 for a in self.ablaufend),
+            "ablauf_heute": sum(a.tage_bis == 0 for a in self.ablaufend),
+            "essen_heute": len(self.essen_heute),
+            "fehlt_heute": len(self.fehlt_fuer_heute),
+            "bald_dran": len(self.bald_dran),
+            "kochen": len(self.kochen),
+            "timer": sum(len(session.timer) for session in self.kochen),
+        }[key]
+
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> StyrToday:
         """Parse daily overview from API payload."""
+        totals = data.get("zahlen", {})
+        if not isinstance(totals, dict) or any(
+            type(n) is not int or n < 0 for n in totals.values()
+        ):
+            raise ValueError("Invalid Styr counts")
         return cls(
+            omitted=frozenset({
+                "essen_heute", "fehlt_fuer_heute", "liste_offen", "vorrat_nachschub",
+                "ablaufend", "woche", "bald_dran", "kochen",
+            }.difference(data)),
+            zahlen=totals,
             heute=str(data["heute"]),
             essen_heute=[StyrTodayMeal.from_dict(m) for m in data.get("essen_heute") or []],
             fehlt_fuer_heute=[
@@ -294,7 +331,8 @@ class StyrToday:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to JSON-compatible dict for service responses."""
-        return {
+        result: dict[str, Any] = {
+            **({"zahlen": self.zahlen} if self.zahlen else {}),
             "heute": self.heute,
             "essen_heute": [m.to_dict() for m in self.essen_heute],
             "fehlt_fuer_heute": [i.to_dict() for i in self.fehlt_fuer_heute],
@@ -309,6 +347,7 @@ class StyrToday:
             "bald_dran": list(self.bald_dran),
             "kochen": [k.to_dict() for k in self.kochen],
         }
+        return {key: value for key, value in result.items() if key not in self.omitted}
 
 
 @dataclass(frozen=True, slots=True)
@@ -420,7 +459,7 @@ class StyrStockItem:
     tage_bis: int | None
     zustand: str
     braucht_nachschub: bool
-    steht_auf_der_liste: bool
+    steht_auf_der_liste: bool | None
     notiz: str | None
     geaendert_am: str
 
@@ -443,7 +482,7 @@ class StyrStockItem:
             tage_bis=int(data["tage_bis"]) if data.get("tage_bis") is not None else None,
             zustand=str(data["zustand"]),
             braucht_nachschub=bool(data.get("braucht_nachschub", False)),
-            steht_auf_der_liste=bool(data.get("steht_auf_der_liste", False)),
+            steht_auf_der_liste=data.get("steht_auf_der_liste"),
             notiz=str(data["notiz"]) if data.get("notiz") is not None else None,
             geaendert_am=str(data["geaendert_am"]),
         )
@@ -623,8 +662,9 @@ class StyrMealPlanNeed:
     einheit: str | None
     vorhanden: float | None
     zustand: str
-    steht_auf_der_liste: bool
+    steht_auf_der_liste: bool | None
     rezepte: list[str]
+    fehlt_noch: bool | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> StyrMealPlanNeed:
@@ -636,8 +676,9 @@ class StyrMealPlanNeed:
             einheit=str(data["einheit"]) if data.get("einheit") is not None else None,
             vorhanden=float(data["vorhanden"]) if data.get("vorhanden") is not None else None,
             zustand=str(data["zustand"]),
-            steht_auf_der_liste=bool(data.get("steht_auf_der_liste", False)),
+            steht_auf_der_liste=data.get("steht_auf_der_liste"),
             rezepte=[str(r) for r in data.get("rezepte") or []],
+            fehlt_noch=data.get("fehlt_noch"),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -651,6 +692,7 @@ class StyrMealPlanNeed:
             "zustand": self.zustand,
             "steht_auf_der_liste": self.steht_auf_der_liste,
             "rezepte": list(self.rezepte),
+            **({"fehlt_noch": self.fehlt_noch} if self.fehlt_noch is not None else {}),
         }
 
 

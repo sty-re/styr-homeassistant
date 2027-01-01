@@ -16,6 +16,12 @@
 
 > **Using the Marketplace instead?** If you prefer to manage the `styr` integration through the Marketplace, disable `install_integration` in the app configuration before starting (or anytime afterward).
 
+## Home Assistant permissions
+
+The app creates a system key on first start. With a current Styr server, this key shares daily counts and events without item names. In Styr, open **Einstellungen › Kurzbefehle › Integrationen (Systemschlüssel)** and choose **Freigaben ändern**. Select the shopping list, pantry and scans, meals and recipes, or cooking steps and timers. Enable changes separately for the list, pantry and meal plan. Unshared areas appear unavailable in Home Assistant.
+
+Existing keys keep their permissions after an update. Use **Zugriff einschränken** to restrict an older household key. For names or quantities in events, also enable **Store event details** in the integration options. Already recorded events stay in history. If you connect Styr running in Docker, choose the same permissions when confirming the six-digit number in Styr.
+
 ## Pair with Kvit
 
 Install [Kvit](https://github.com/bryggers/kvit-homeassistant) on the same Home Assistant and connect it to Paperless. Pairing works without the Styr integration or a host port for Styr.

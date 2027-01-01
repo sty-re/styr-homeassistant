@@ -12,6 +12,18 @@
         "state": {
           "on": "mdi:lan-connect"
         }
+      },
+      "meal_planned": {
+        "default": "mdi:calendar-check"
+      },
+      "ingredients_missing": {
+        "default": "mdi:cart-alert"
+      },
+      "cooking": {
+        "default": "mdi:pot-steam"
+      },
+      "timer_running": {
+        "default": "mdi:timer-play-outline"
       }
     },
     "button": {
@@ -64,6 +76,42 @@
       },
       "active_cooking_sessions": {
         "default": "mdi:pot-steam-outline"
+      },
+      "expired_items": {
+        "default": "mdi:calendar-alert"
+      },
+      "due_today": {
+        "default": "mdi:calendar-today"
+      },
+      "shopping_list_completed": {
+        "default": "mdi:cart-check"
+      },
+      "shopping_suggestions": {
+        "default": "mdi:cart-clock"
+      },
+      "today_missing": {
+        "default": "mdi:food-apple-outline"
+      },
+      "today_meals": {
+        "default": "mdi:silverware-fork-knife"
+      },
+      "planned_days": {
+        "default": "mdi:calendar-range"
+      },
+      "cookable": {
+        "default": "mdi:chef-hat"
+      },
+      "almost_cookable": {
+        "default": "mdi:pot-steam-outline"
+      },
+      "active_timers": {
+        "default": "mdi:timer-outline"
+      },
+      "stock_items": {
+        "default": "mdi:package-variant-closed"
+      },
+      "last_update": {
+        "default": "mdi:clock-check-outline"
       }
     },
     "todo": {

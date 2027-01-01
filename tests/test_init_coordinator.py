@@ -376,13 +376,13 @@ async def test_sse_scope_error_creates_scope_repair(
         await hass.config_entries.async_unload(mock_config_entry.entry_id)
 
 
-async def test_partial_refresh_updates_shopping_list(
+async def test_refresh_updates_shopping_list(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
     disable_sse: None,
 ) -> None:
-    """Test partial refresh updates only the targeted slice and tolerates API errors."""
+    """A refresh updates dependent counts and handles API errors."""
     mock_config_entry.add_to_hass(hass)
     mock_standard_endpoints(aioclient_mock)
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -394,12 +394,12 @@ async def test_partial_refresh_updates_shopping_list(
         aioclient_mock,
         shopping_list={"offen": LIST_PAYLOAD["offen"][:1], "erledigt": []},
     )
-    await coordinator.async_refresh_shopping_list()
+    await coordinator.async_refresh()
     assert len(coordinator.data.shopping_list.offen) == 1
 
-    # Partial refresh errors are caught without crashing
+    # Failed reads must not leave the previous list available.
     aioclient_mock.clear_requests()
     aioclient_mock.get(f"{BASE_URL}/api/v1/vorrat", exc=aiohttp.ClientError("err"))
     aioclient_mock.get(f"{BASE_URL}/api/v1/heute", exc=aiohttp.ClientError("err"))
-    await coordinator.async_refresh_stock()
+    await coordinator.async_refresh()
     assert coordinator.data is not None

@@ -10,12 +10,12 @@
         },
         "data_description": {
           "url": "Base URL of your Styr instance, e.g. {example_url}",
-          "api_key": "Alternatively, create a key with the haushalt scope in Styr under Settings > Shortcuts."
+          "api_key": "Alternatively, create a key in Styr under Einstellungen › Kurzbefehle › Für Home Assistant …"
         }
       },
       "pair": {
         "title": "Approve the connection in Styr",
-        "description": "[Open Styr]({url}) and compare the number with **{user_code}**. Select **Erlauben** (allow) only if the numbers match. Then continue here.\n\nIf you use a different address in your browser, open Styr there and enter the number under **Home Assistant**. It is valid for five minutes."
+        "description": "[Open Styr]({url}) and compare the number with **{user_code}**. Choose the permissions and select **Erlauben** (allow) only if the numbers match. Then continue here.\n\nIf you use a different address in your browser, open Styr there and enter the number under **Home Assistant**. It is valid for five minutes."
       },
       "hassio_confirm": {
         "title": "Discovered Styr app",
@@ -23,14 +23,14 @@
       },
       "reauth_confirm": {
         "title": "Re-authenticate Styr",
-        "description": "The API key for {url} was rejected or does not have the required 'haushalt' scope. Create a new key in Styr under Settings > Shortcuts and enter it below.",
+        "description": "The key for {url} no longer works. Leave the field blank to approve a new connection in Styr, or enter a new key.",
         "data": {
           "api_key": "API key"
         }
       },
       "reconfigure": {
         "title": "Reconfigure Styr",
-        "description": "Update the URL or API key for your Styr instance.",
+        "description": "Enter the address of the same household. Leave the key blank to confirm the number in Styr, or enter a key for that household.",
         "data": {
           "url": "URL",
           "api_key": "API key"
@@ -73,12 +73,14 @@
         "data": {
           "expiring_soon_days": "Expiring soon window (days)",
           "meal_plan_days": "Meal plan horizon (days)",
-          "polling_interval": "Fallback polling interval (seconds)"
+          "polling_interval": "Fallback polling interval (seconds)",
+          "event_details": "Store event details"
         },
         "data_description": {
           "expiring_soon_days": "Number of days ahead to include in the 'Expiring soon' sensor.",
           "meal_plan_days": "Number of days used for the meal plan window and 'Add missing ingredients' button.",
-          "polling_interval": "Polling interval used while the real-time event stream is disconnected."
+          "polling_interval": "Polling interval used while the real-time event stream is disconnected.",
+          "event_details": "With permission in Styr, item names, stations and cooking instructions can appear in history and automations. Turning this off keeps past entries."
         }
       }
     }
@@ -90,6 +92,18 @@
       },
       "sse_connected": {
         "name": "Live connection"
+      },
+      "meal_planned": {
+        "name": "Meal planned today"
+      },
+      "ingredients_missing": {
+        "name": "Ingredients missing today"
+      },
+      "cooking": {
+        "name": "Cooking"
+      },
+      "timer_running": {
+        "name": "Cooking timer running"
       }
     },
     "button": {
@@ -164,6 +178,42 @@
       },
       "active_cooking_sessions": {
         "name": "Active cooking sessions"
+      },
+      "expired_items": {
+        "name": "Past date"
+      },
+      "due_today": {
+        "name": "Due today"
+      },
+      "shopping_list_completed": {
+        "name": "Completed items"
+      },
+      "shopping_suggestions": {
+        "name": "Due to buy again"
+      },
+      "today_missing": {
+        "name": "Missing ingredients today"
+      },
+      "today_meals": {
+        "name": "Meals today"
+      },
+      "planned_days": {
+        "name": "Days with meals"
+      },
+      "cookable": {
+        "name": "Cookable recipes"
+      },
+      "almost_cookable": {
+        "name": "Almost cookable recipes"
+      },
+      "active_timers": {
+        "name": "Active cooking timers"
+      },
+      "stock_items": {
+        "name": "Stock items on hand"
+      },
+      "last_update": {
+        "name": "Last successful update"
       }
     },
     "todo": {
@@ -437,6 +487,9 @@
     },
     "plan_meal_missing_target": {
       "message": "Provide either 'recipe_id' or 'free_text' to plan a meal."
+    },
+    "permission": {
+      "message": "Check the permissions for this connection in Styr under Settings > Shortcuts."
     }
   }
 }

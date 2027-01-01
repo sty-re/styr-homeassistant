@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from homeassistant.components.event import EventEntity, EventEntityDescription
+from homeassistant.components.event import EventEntity, EventEntityDescription, EventExtraStoredData
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -62,8 +62,7 @@ async def async_setup_entry(
     """Set up Styr event entities."""
     coordinator = entry.runtime_data
     async_add_entities(
-        StyrEventEntity(coordinator, description)
-        for description in EVENT_DESCRIPTIONS
+        StyrEventEntity(coordinator, description) for description in EVENT_DESCRIPTIONS
     )
 
 
@@ -80,6 +79,28 @@ class StyrEventEntity(StyrEntity, EventEntity):
         """Initialize the Styr event entity."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
+
+    _details: dict[str, Any] | None = None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Do not restore private text from earlier grants."""
+        if self.coordinator.include_event_details(self.entity_description.sse_event_type):
+            return self._details
+        return None
+
+    async def async_get_last_event_data(self) -> EventExtraStoredData | None:
+        """Only restore the event type after a restart."""
+        data = await super().async_get_last_event_data()
+        if data:
+            data.last_event_attributes = None
+        return data
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        if not self.coordinator.include_event_details(self.entity_description.sse_event_type):
+            self._details = None
+        super()._handle_coordinator_update()
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to coordinator SSE event notifications."""
@@ -109,5 +130,8 @@ class StyrEventEntity(StyrEntity, EventEntity):
         else:
             event_type = self.entity_description.default_event_type or "triggered"
 
-        self._trigger_event(event_type, dict(payload))
+        self._details = (
+            dict(payload) if self.coordinator.include_event_details(_sse_event_type) else None
+        )
+        self._trigger_event(event_type)
         self.async_write_ha_state()

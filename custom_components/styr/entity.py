@@ -8,7 +8,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .api import StyrApiError, StyrConnectionError
+from .api import StyrApiError, StyrConnectionError, StyrScopeError
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import StyrCoordinator
 from .helpers import is_loopback, normalize_url
@@ -30,11 +30,11 @@ def configuration_url(info: StyrInfo, base_url: str) -> str:
 
 def action_error(err: StyrApiError) -> HomeAssistantError:
     """Return what to say when Styr has not done what somebody asked for."""
+    if isinstance(err, StyrScopeError):
+        return HomeAssistantError(translation_domain=DOMAIN, translation_key="permission")
     if isinstance(err, StyrConnectionError) and err.status is None:
         # The reason is of no use to them, it is about sockets
-        return HomeAssistantError(
-            translation_domain=DOMAIN, translation_key="cannot_connect"
-        )
+        return HomeAssistantError(translation_domain=DOMAIN, translation_key="cannot_connect")
     return HomeAssistantError(
         translation_domain=DOMAIN,
         translation_key="api_error",
@@ -46,6 +46,12 @@ class StyrEntity(CoordinatorEntity[StyrCoordinator]):
     """Base entity representing a feature of a Styr household instance."""
 
     _attr_has_entity_name = True
+    permissions: tuple[str, ...] = ()
+
+    @property
+    def available(self) -> bool:
+        """Unavailable areas are not empty areas."""
+        return super().available and self.coordinator.allows(*self.permissions)
 
     def __init__(self, coordinator: StyrCoordinator, key: str) -> None:
         """Initialize the Styr entity."""

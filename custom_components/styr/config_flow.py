@@ -10,6 +10,7 @@ import probatio as vol
 
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
+    SOURCE_RECONFIGURE,
     ConfigEntry,
     ConfigEntryState,
     ConfigFlow,
@@ -20,6 +21,7 @@ from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -37,6 +39,7 @@ from .api import (
     StyrScopeError,
 )
 from .const import (
+    CONF_EVENT_DETAILS,
     CONF_EXPIRING_SOON_DAYS,
     CONF_MEAL_PLAN_DAYS,
     CONF_POLLING_INTERVAL,
@@ -68,21 +71,11 @@ USER_SCHEMA = vol.Schema(
     }
 )
 
-RECONFIGURE_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_URL): URL_SELECTOR,
-        vol.Required(CONF_API_KEY): API_KEY_SELECTOR,
-    }
-)
-
-REAUTH_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_API_KEY): API_KEY_SELECTOR,
-    }
-)
+REAUTH_SCHEMA = vol.Schema({vol.Optional(CONF_API_KEY): API_KEY_SELECTOR})
 
 OPTIONS_SCHEMA = vol.Schema(
     {
+        vol.Optional(CONF_EVENT_DETAILS, default=False): BooleanSelector(),
         vol.Required(
             CONF_EXPIRING_SOON_DAYS,
             default=DEFAULT_EXPIRING_SOON_DAYS,
@@ -169,11 +162,23 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Connect by address, optionally with an existing key."""
+        return await self._async_connect(user_input)
+
+    async def _async_connect(self, user_input: dict[str, Any] | None) -> ConfigFlowResult:
+        """Use the stored address for reauthentication and never reuse a stored key."""
+        url: str | None
+        if self.source == SOURCE_REAUTH:
+            url = str(self._get_reauth_entry().data[CONF_URL])
+        elif user_input is not None:
+            url = normalize_url(user_input[CONF_URL])
+        elif self.source == SOURCE_RECONFIGURE:
+            url = normalize_url(self._get_reconfigure_entry().data[CONF_URL])
+        else:
+            url = None
         if user_input is None:
-            return self._show_user(None, {})
-        url = normalize_url(user_input[CONF_URL])
+            return self._show_connection(url, {})
         if url is None:
-            return self._show_user(None, {CONF_URL: "invalid_url"})
+            return self._show_connection(None, {CONF_URL: "invalid_url"})
         if api_key := user_input.get(CONF_API_KEY, "").strip():
             return await self._async_use_key(url, api_key)
 
@@ -181,30 +186,49 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
         try:
             self._pairing = await Pairing.async_start(async_get_clientsession(self.hass), url)
         except PairingError as err:
-            return self._show_user(url, {"base": str(err)})
+            return self._show_connection(url, {"base": str(err)})
         return await self.async_step_pair()
 
     async def _async_use_key(self, url: str, api_key: str) -> ConfigFlowResult:
         """Check both manual and approved keys before continuing setup."""
         info, error = await self._async_validate_connection(url, api_key)
         if error is not None or info is None:
-            return self._show_user(url, {"base": error or "unknown"})
+            return self._show_connection(url, {"base": error or "unknown"})
         # A waiting discovery must not keep the user from adding Styr by hand
         await self.async_set_unique_id(info.instanz_id, raise_on_progress=False)
+        if self.source in (SOURCE_REAUTH, SOURCE_RECONFIGURE):
+            self._abort_if_unique_id_mismatch(reason="wrong_instance")
+            if self.source == SOURCE_REAUTH:
+                return self.async_update_reload_and_abort(
+                    self._get_reauth_entry(), data_updates={CONF_API_KEY: api_key}
+                )
+            return self.async_update_reload_and_abort(
+                self._get_reconfigure_entry(),
+                title=_entry_title(info),
+                data_updates={CONF_URL: url, CONF_API_KEY: api_key},
+            )
         self._abort_if_unique_id_configured()
         return self.async_create_entry(
             title=_entry_title(info), data={CONF_URL: url, CONF_API_KEY: api_key}
         )
 
-    def _show_user(self, url: str | None, errors: dict[str, str]) -> ConfigFlowResult:
+    def _show_connection(self, url: str | None, errors: dict[str, str]) -> ConfigFlowResult:
         """Only suggest the validated address, never the key."""
+        if self.source == SOURCE_REAUTH:
+            return self.async_show_form(
+                step_id="reauth_confirm",
+                data_schema=REAUTH_SCHEMA,
+                errors=errors,
+                description_placeholders={"url": url or ""},
+            )
+        reconfigure = self.source == SOURCE_RECONFIGURE
         return self.async_show_form(
-            step_id="user",
+            step_id="reconfigure" if reconfigure else "user",
             data_schema=self.add_suggested_values_to_schema(
                 USER_SCHEMA, {CONF_URL: url} if url else None
             ),
             errors=errors,
-            description_placeholders={"example_url": EXAMPLE_URL},
+            description_placeholders={} if reconfigure else {"example_url": EXAMPLE_URL},
         )
 
     async def async_step_pair(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -219,7 +243,7 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = str(err)
                 if errors["base"] not in ("pair_pending", "pair_rate_limit", "cannot_connect"):
                     del self._pairing
-                    return self._show_user(pairing.url, errors)
+                    return self._show_connection(pairing.url, errors)
             else:
                 del self._pairing
                 return await self._async_use_key(pairing.url, api_key)
@@ -330,67 +354,14 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle re-authentication confirmation with a new API key."""
-        reauth_entry = self._get_reauth_entry()
-        url = str(reauth_entry.data[CONF_URL])
-        errors: dict[str, str] = {}
-
-        if user_input is not None:
-            api_key = str(user_input[CONF_API_KEY]).strip()
-            info, error = await self._async_validate_connection(url, api_key)
-            if error is not None or info is None:
-                errors["base"] = error or "unknown"
-            else:
-                await self.async_set_unique_id(info.instanz_id, raise_on_progress=False)
-                self._abort_if_unique_id_mismatch(reason="wrong_instance")
-                return self.async_update_reload_and_abort(
-                    reauth_entry,
-                    data_updates={CONF_API_KEY: api_key},
-                )
-
-        return self.async_show_form(
-            step_id="reauth_confirm",
-            data_schema=REAUTH_SCHEMA,
-            errors=errors,
-            description_placeholders={"url": url},
-        )
+        """Confirm access to the same household again."""
+        return await self._async_connect(user_input)
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle reconfiguration of URL and API key."""
-        reconfigure_entry = self._get_reconfigure_entry()
-        errors: dict[str, str] = {}
-
-        if user_input is not None:
-            normalized_url = normalize_url(str(user_input[CONF_URL]))
-            api_key = str(user_input[CONF_API_KEY]).strip()
-            if normalized_url is None:
-                errors[CONF_URL] = "invalid_url"
-            else:
-                info, error = await self._async_validate_connection(normalized_url, api_key)
-                if error is not None or info is None:
-                    errors["base"] = error or "unknown"
-                else:
-                    await self.async_set_unique_id(info.instanz_id, raise_on_progress=False)
-                    self._abort_if_unique_id_mismatch(reason="wrong_instance")
-                    return self.async_update_reload_and_abort(
-                        reconfigure_entry,
-                        title=_entry_title(info),
-                        data_updates={
-                            CONF_URL: normalized_url,
-                            CONF_API_KEY: api_key,
-                        },
-                    )
-
-        url = normalize_url((user_input or reconfigure_entry.data)[CONF_URL])
-        return self.async_show_form(
-            step_id="reconfigure",
-            data_schema=self.add_suggested_values_to_schema(
-                RECONFIGURE_SCHEMA, {CONF_URL: url} if url else None
-            ),
-            errors=errors,
-        )
+        """Connect to the same household at its new address."""
+        return await self._async_connect(user_input)
 
     @staticmethod
     @callback
@@ -409,6 +380,7 @@ class StyrOptionsFlow(OptionsFlowWithReload):
                 data={
                     CONF_EXPIRING_SOON_DAYS: int(user_input[CONF_EXPIRING_SOON_DAYS]),
                     CONF_MEAL_PLAN_DAYS: int(user_input[CONF_MEAL_PLAN_DAYS]),
+                    **({CONF_EVENT_DETAILS: True} if user_input.get(CONF_EVENT_DETAILS) else {}),
                     CONF_POLLING_INTERVAL: int(user_input[CONF_POLLING_INTERVAL]),
                 }
             )

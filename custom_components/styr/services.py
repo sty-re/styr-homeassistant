@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from datetime import date
 from typing import Any
 
@@ -187,6 +186,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def _handle_add_item(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        coordinator.require("liste", "liste_aendern")
         text = call.data.get(ATTR_TEXT)
         name = call.data.get(ATTR_NAME)
         if not text and not name:
@@ -205,11 +205,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
             )
         except StyrApiError as err:
             raise action_error(err) from err
-        await coordinator.async_refresh_shopping_list()
+        await coordinator.async_refresh()
         return result.to_dict()
 
     async def _handle_book_stock(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        coordinator.require("vorrat", "vorrat_aendern")
         amount = float(call.data[ATTR_AMOUNT])
         if amount == 0:
             raise ServiceValidationError(
@@ -238,25 +239,24 @@ def async_setup_services(hass: HomeAssistant) -> None:
             )
         except StyrApiError as err:
             raise action_error(err) from err
-        await coordinator.async_refresh_stock()
+        await coordinator.async_refresh()
         return result.to_dict()
 
     async def _handle_undo_booking(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        coordinator.require("vorrat", "vorrat_aendern")
         try:
             result = await coordinator.client.async_undo_booking(
                 booking_id=call.data.get(ATTR_BOOKING_ID)
             )
         except StyrApiError as err:
             raise action_error(err) from err
-        await asyncio.gather(
-            coordinator.async_refresh_stock(),
-            coordinator.async_refresh_shopping_list(),
-        )
+        await coordinator.async_refresh()
         return result.to_dict()
 
     async def _handle_plan_meal(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        coordinator.require("essen", "essen_aendern")
         recipe_id = call.data.get(ATTR_RECIPE_ID)
         free_text = call.data.get(ATTR_FREE_TEXT)
         if not recipe_id and not free_text:
@@ -272,11 +272,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
             )
         except StyrApiError as err:
             raise action_error(err) from err
-        await coordinator.async_refresh_meal_plan()
+        await coordinator.async_refresh()
         return {"eintrag": entry.to_dict()}
 
     async def _handle_add_missing_to_list(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        coordinator.require("liste", "liste_aendern", "essen")
         try:
             added = await coordinator.client.async_add_missing_to_list(
                 start_date=call.data.get(ATTR_START_DATE),
@@ -285,14 +286,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
             )
         except StyrApiError as err:
             raise action_error(err) from err
-        await asyncio.gather(
-            coordinator.async_refresh_shopping_list(),
-            coordinator.async_refresh_meal_plan(),
-        )
+        await coordinator.async_refresh()
         return {"eingetragen": added}
 
     async def _handle_get_stock(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        coordinator.require("vorrat")
         try:
             stock = await coordinator.client.async_get_stock(
                 restock_only=bool(call.data.get(ATTR_RESTOCK_ONLY, False))
@@ -303,6 +302,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def _handle_get_meal_plan(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        coordinator.require("essen")
         try:
             plan = await coordinator.client.async_get_meal_plan(
                 start_date=call.data.get(ATTR_START_DATE),
@@ -314,6 +314,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def _handle_get_recipes(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
+        coordinator.require("essen")
         recipe_id = call.data.get(ATTR_RECIPE_ID)
         try:
             if recipe_id:

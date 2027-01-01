@@ -28,6 +28,7 @@ PLATFORMS: Final[list[Platform]] = [
 # Option keys and defaults
 CONF_EXPIRING_SOON_DAYS: Final = "expiring_soon_days"
 CONF_MEAL_PLAN_DAYS: Final = "meal_plan_days"
+CONF_EVENT_DETAILS: Final = "event_details"
 CONF_POLLING_INTERVAL: Final = "polling_interval"
 
 DEFAULT_EXPIRING_SOON_DAYS: Final = 3
@@ -45,7 +46,7 @@ MAX_POLLING_INTERVAL: Final = 3600
 SSE_HEARTBEAT_TIMEOUT: Final = 60.0
 SSE_RECONNECT_BASE_DELAY: Final = 2.0
 SSE_RECONNECT_MAX_DELAY: Final = 60.0
-POLLING_WHEN_SSE_CONNECTED: Final = timedelta(minutes=30)
+POLLING_WHEN_SSE_CONNECTED: Final = timedelta(minutes=5)
 API_TIMEOUT_SECONDS: Final = 15.0
 MAX_MEAL_PLAN_QUERY_DAYS: Final = 90
 UNREACHABLE_REPAIR_THRESHOLD: Final = 3

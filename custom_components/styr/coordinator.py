@@ -5,14 +5,14 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 import contextlib
-from dataclasses import dataclass, replace
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, ServiceValidationError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -24,6 +24,7 @@ from .api import (
     StyrScopeError,
 )
 from .const import (
+    CONF_EVENT_DETAILS,
     CONF_EXPIRING_SOON_DAYS,
     CONF_MEAL_PLAN_DAYS,
     CONF_POLLING_INTERVAL,
@@ -33,13 +34,10 @@ from .const import (
     DOMAIN,
     EVENT_STYR,
     POLLING_WHEN_SSE_CONNECTED,
-    SSE_EVENT_COOKING,
-    SSE_EVENT_LIST,
-    SSE_EVENT_MEAL_PLAN,
-    SSE_EVENT_RECIPES,
-    SSE_EVENT_STOCK,
+    SSE_EVENT_COOKING_TIMER_FINISHED,
     SSE_RECONNECT_BASE_DELAY,
     SSE_RECONNECT_MAX_DELAY,
+    SSE_REFRESH_EVENTS,
     SSE_STRUCTURED_EVENTS,
     UNREACHABLE_REPAIR_THRESHOLD,
 )
@@ -94,14 +92,12 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
         self.client = client
         self._sse_task: asyncio.Task[None] | None = None
         self._sse_connected = False
-        self._refresh_lock = asyncio.Lock()
+        self.last_success: datetime | None = None
         self._consecutive_failures = 0
         self._was_unavailable = False
         self._event_listeners: dict[str, list[StyrEventCallback]] = {}
 
-        polling_seconds = int(
-            entry.options.get(CONF_POLLING_INTERVAL, DEFAULT_POLLING_INTERVAL)
-        )
+        polling_seconds = int(entry.options.get(CONF_POLLING_INTERVAL, DEFAULT_POLLING_INTERVAL))
         super().__init__(
             hass,
             _LOGGER,
@@ -114,26 +110,18 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
     def expiring_soon_days(self) -> int:
         """Return configured window in days for the expiring-soon sensor."""
         return int(
-            self.config_entry.options.get(
-                CONF_EXPIRING_SOON_DAYS, DEFAULT_EXPIRING_SOON_DAYS
-            )
+            self.config_entry.options.get(CONF_EXPIRING_SOON_DAYS, DEFAULT_EXPIRING_SOON_DAYS)
         )
 
     @property
     def meal_plan_days(self) -> int:
         """Return configured meal plan horizon in days."""
-        return int(
-            self.config_entry.options.get(CONF_MEAL_PLAN_DAYS, DEFAULT_MEAL_PLAN_DAYS)
-        )
+        return int(self.config_entry.options.get(CONF_MEAL_PLAN_DAYS, DEFAULT_MEAL_PLAN_DAYS))
 
     @property
     def polling_interval(self) -> int:
         """Return configured fallback polling interval in seconds."""
-        return int(
-            self.config_entry.options.get(
-                CONF_POLLING_INTERVAL, DEFAULT_POLLING_INTERVAL
-            )
-        )
+        return int(self.config_entry.options.get(CONF_POLLING_INTERVAL, DEFAULT_POLLING_INTERVAL))
 
     @property
     def sse_connected(self) -> bool:
@@ -170,80 +158,124 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
 
         return _unsubscribe
 
-    def _meal_plan_window(self) -> tuple[str, str]:
+    def allows(self, *permissions: str) -> bool:
+        """Check the latest grants supplied by Styr."""
+        return self.data.info.allows(*permissions)
+
+    def require(self, *permissions: str) -> None:
+        """Do not submit actions without the household's permission."""
+        if not self.allows(*permissions):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="permission")
+
+    def include_event_details(self, event_type: str) -> bool:
+        """Both sides have to allow storing private event attributes."""
+        area = "kochen" if event_type == SSE_EVENT_COOKING_TIMER_FINISHED else "vorrat"
+        return (
+            self.config_entry.options.get(CONF_EVENT_DETAILS) is True
+            and self.allows(area)
+            and self.last_update_success
+        )
+
+    def _meal_plan_window(self, day: str) -> tuple[str, str]:
         """Compute start and end date strings (YYYY-MM-DD) for the meal plan window."""
-        today = dt_util.now().date()
+        today = date.fromisoformat(day)
         end = today + timedelta(days=max(self.meal_plan_days - 1, 0))
         return today.isoformat(), end.isoformat()
 
-    async def _async_fetch_today_recipe(
-        self, today: StyrToday
-    ) -> StyrRecipeDetail | None:
+    async def _async_fetch_today_recipe(self, today: StyrToday) -> StyrRecipeDetail | None:
         """Fetch full details for the first recipe planned for today, if any."""
         for meal in today.essen_heute:
             if meal.rezept_id:
                 try:
                     return await self.client.async_get_recipe(meal.rezept_id)
                 except StyrApiError as err:
-                    _LOGGER.debug(
-                        "Could not fetch today's recipe %s: %s", meal.rezept_id, err
-                    )
+                    _LOGGER.debug("Could not fetch today's recipe %s: %s", meal.rezept_id, err)
                     return None
         return None
 
-    async def _async_update_data(self) -> StyrData:
-        """Fetch a complete snapshot from Styr."""
-        async with self._refresh_lock:
-            start_date, end_date = self._meal_plan_window()
-            try:
-                info, today, shopping_list, stock, meal_plan, recipes = (
-                    await asyncio.gather(
-                        self.client.async_get_info(),
-                        self.client.async_get_today(
-                            expiring_days=self.expiring_soon_days
-                        ),
-                        self.client.async_get_shopping_list(),
-                        self.client.async_get_stock(),
-                        self.client.async_get_meal_plan(
-                            start_date=start_date, end_date=end_date
-                        ),
-                        self.client.async_get_recipes(),
-                    )
-                )
-                today_recipe = await self._async_fetch_today_recipe(today)
-            except StyrScopeError as err:
-                create_auth_issue(self.hass, self.config_entry, insufficient_scope=True)
-                raise ConfigEntryAuthFailed(
-                    translation_domain=DOMAIN,
-                    translation_key="insufficient_scope",
-                ) from err
-            except StyrAuthError as err:
-                create_auth_issue(
-                    self.hass, self.config_entry, insufficient_scope=False
-                )
-                raise ConfigEntryAuthFailed(
-                    translation_domain=DOMAIN,
-                    translation_key="invalid_auth",
-                ) from err
-            except StyrConnectionError as err:
-                self._record_connection_failure(err)
-                raise UpdateFailed(
-                    translation_domain=DOMAIN,
-                    translation_key="cannot_connect",
-                ) from err
-            except StyrApiError as err:
-                raise UpdateFailed(str(err)) from err
+    async def _snapshot(self) -> StyrData:
+        info = await self.client.async_get_info()
+        if info.instanz_id != self.config_entry.unique_id:
+            raise StyrConnectionError("Unexpected Styr household")
+        today = await self.client.async_get_today(expiring_days=self.expiring_soon_days)
+        if (
+            info.freigaben is not None
+            and not {
+                "abgelaufen",
+                "ablauf_heute",
+                "essen_heute",
+                "fehlt_heute",
+                "bald_dran",
+                "kochen",
+                "timer",
+            }
+            <= today.zahlen.keys()
+        ):
+            raise StyrConnectionError("Incomplete Styr overview")
+        start, end = self._meal_plan_window(today.heute)
 
-            self._record_connection_success()
-            return StyrData(
-                info=info,
-                today=today,
-                shopping_list=shopping_list,
-                stock=stock,
-                meal_plan=meal_plan,
-                recipes=recipes,
-                today_recipe=today_recipe,
+        async def meals() -> tuple[StyrMealPlan, list[StyrRecipeSummary], StyrRecipeDetail | None]:
+            if not info.allows("essen"):
+                return StyrMealPlan(start, end), [], None
+            return await asyncio.gather(
+                self.client.async_get_meal_plan(start_date=start, end_date=end),
+                self.client.async_get_recipes(),
+                self._async_fetch_today_recipe(today),
             )
+
+        async def shopping_list() -> StyrShoppingList:
+            if info.allows("liste"):
+                return await self.client.async_get_shopping_list()
+            return StyrShoppingList()
+
+        async def pantry() -> StyrStock:
+            if info.allows("vorrat"):
+                return await self.client.async_get_stock()
+            return StyrStock()
+
+        shopping, stock, (plan, recipes, recipe) = await asyncio.gather(
+            shopping_list(),
+            pantry(),
+            meals(),
+        )
+        return StyrData(info, today, shopping, stock, plan, recipes, recipe)
+
+    async def _async_update_data(self) -> StyrData:
+        """Keep linked counts, meal availability and permissions in one snapshot."""
+        try:
+            try:
+                snapshot = await self._snapshot()
+            except StyrScopeError:
+                # A permission may have changed between the info and detail requests.
+                if self.data_or_none is None:
+                    raise
+                snapshot = await self._snapshot()
+        except StyrScopeError as err:
+            create_auth_issue(self.hass, self.config_entry, insufficient_scope=True)
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN,
+                translation_key="insufficient_scope",
+            ) from err
+        except StyrAuthError as err:
+            create_auth_issue(self.hass, self.config_entry, insufficient_scope=False)
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN,
+                translation_key="invalid_auth",
+            ) from err
+        except StyrConnectionError as err:
+            self._record_connection_failure(err)
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="cannot_connect",
+            ) from err
+        except StyrApiError as err:
+            raise UpdateFailed(str(err)) from err
+
+        except (ValueError, KeyError, TypeError) as err:
+            raise UpdateFailed(translation_domain=DOMAIN, translation_key="cannot_connect") from err
+        self._record_connection_success()
+        self.last_success = dt_util.utcnow()
+        return snapshot
 
     @callback
     def _record_connection_failure(self, err: Exception) -> None:
@@ -276,9 +308,7 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
             return
         self._sse_connected = connected
         self.update_interval = (
-            POLLING_WHEN_SSE_CONNECTED
-            if connected
-            else timedelta(seconds=self.polling_interval)
+            POLLING_WHEN_SSE_CONNECTED if connected else timedelta(seconds=self.polling_interval)
         )
         self._schedule_refresh()
         self.async_update_listeners()
@@ -308,27 +338,22 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
     async def _async_sse_loop(self) -> None:
         """Maintain the SSE connection with exponential backoff."""
         delay = SSE_RECONNECT_BASE_DELAY
-        reconnecting = False
 
         def _on_connected() -> None:
-            nonlocal delay, reconnecting
+            nonlocal delay
             _LOGGER.debug("Connected to Styr SSE stream")
             self._set_sse_state(True)
-            self._record_connection_success()
             delay = SSE_RECONNECT_BASE_DELAY
-            if reconnecting:
-                reconnecting = False
-                self.hass.async_create_task(self.async_request_refresh())
+            self.config_entry.async_create_task(self.hass, self.async_refresh())
 
         while True:
             try:
-                _LOGGER.debug(
-                    "Connecting to Styr SSE stream at %s", self.client.base_url
-                )
+                _LOGGER.debug("Connecting to Styr SSE stream at %s", self.client.base_url)
                 stream = self.client.async_stream_events(on_connected=_on_connected)
                 async for sse_event in stream:
                     await self._async_handle_sse_event(sse_event)
-                # Stream ended cleanly (e.g. Styr container restart)
+                # Styr also closes the stream when the grants change.
+                await self.async_refresh()
                 _LOGGER.debug("Styr SSE stream closed by server; reconnecting")
             except asyncio.CancelledError:
                 self._sse_connected = False
@@ -352,128 +377,34 @@ class StyrCoordinator(DataUpdateCoordinator[StyrData]):
                 _LOGGER.debug("Unexpected error in Styr SSE stream: %s", err)
                 self._record_connection_failure(err)
 
-            reconnecting = True
             self._set_sse_state(False)
             await asyncio.sleep(delay)
             delay = min(delay * 2.0, SSE_RECONNECT_MAX_DELAY)
 
     async def _async_handle_sse_event(self, sse_event: StyrSseEvent) -> None:
-        """Dispatch an incoming SSE event to partial refreshes, entities, and HA bus."""
+        """Dispatch the event and refresh the household snapshot."""
         event_type = sse_event.event_type
-        _LOGGER.debug("Received Styr SSE event %s: %s", event_type, sse_event.data)
-
+        _LOGGER.debug("Received Styr SSE event %s", event_type)
         if event_type in SSE_STRUCTURED_EVENTS:
             self._dispatch_structured_event(event_type, sse_event.data)
-            return
-
-        if event_type == SSE_EVENT_LIST:
-            await self.async_refresh_shopping_list()
-        elif event_type == SSE_EVENT_STOCK:
-            await self.async_refresh_stock()
-        elif event_type == SSE_EVENT_MEAL_PLAN:
-            await self.async_refresh_meal_plan()
-        elif event_type == SSE_EVENT_RECIPES:
-            await self.async_refresh_recipes()
-        elif event_type == SSE_EVENT_COOKING:
-            await self.async_refresh_today()
+        if event_type in SSE_REFRESH_EVENTS or event_type == SSE_EVENT_COOKING_TIMER_FINISHED:
+            await self.async_request_refresh()
 
     @callback
-    def _dispatch_structured_event(
-        self, event_type: str, data: dict[str, Any]
-    ) -> None:
-        """Fire HA bus event and notify event entity listeners."""
-        payload: dict[str, Any] = {
-            "entry_id": self.config_entry.entry_id,
-            "instance_id": self.data.info.instanz_id if self.data else "",
-            "event_type": event_type,
-            **data,
-        }
-        self.hass.bus.async_fire(EVENT_STYR, payload)
-
+    def _dispatch_structured_event(self, event_type: str, data: dict[str, Any]) -> None:
+        """Keep names, stations and cooking instructions out of events by default."""
+        if not self.include_event_details(event_type):
+            data = {
+                k: v for k, v in data.items() if k == "aktion" and v in ("einraeumen", "entnehmen")
+            }
+        self.hass.bus.async_fire(
+            EVENT_STYR,
+            {
+                **data,
+                "entry_id": self.config_entry.entry_id,
+                "instance_id": self.data.info.instanz_id,
+                "event_type": event_type,
+            },
+        )
         for listener in list(self._event_listeners.get(event_type, ())):
             listener(event_type, data)
-
-    async def async_refresh_shopping_list(self) -> None:
-        """Refresh shopping list and today overview immediately."""
-        async with self._refresh_lock:
-            try:
-                shopping_list, today = await asyncio.gather(
-                    self.client.async_get_shopping_list(),
-                    self.client.async_get_today(expiring_days=self.expiring_soon_days),
-                )
-            except StyrApiError as err:
-                _LOGGER.debug("Partial refresh for shopping list failed: %s", err)
-                return
-            self.async_set_updated_data(
-                replace(self.data, shopping_list=shopping_list, today=today)
-            )
-
-    async def async_refresh_stock(self) -> None:
-        """Refresh pantry stock and today overview immediately."""
-        async with self._refresh_lock:
-            try:
-                stock, today = await asyncio.gather(
-                    self.client.async_get_stock(),
-                    self.client.async_get_today(expiring_days=self.expiring_soon_days),
-                )
-            except StyrApiError as err:
-                _LOGGER.debug("Partial refresh for stock failed: %s", err)
-                return
-            self.async_set_updated_data(replace(self.data, stock=stock, today=today))
-
-    async def async_refresh_meal_plan(self) -> None:
-        """Refresh meal plan, today overview, and today's recipe immediately."""
-        async with self._refresh_lock:
-            start_date, end_date = self._meal_plan_window()
-            try:
-                meal_plan, today = await asyncio.gather(
-                    self.client.async_get_meal_plan(
-                        start_date=start_date, end_date=end_date
-                    ),
-                    self.client.async_get_today(expiring_days=self.expiring_soon_days),
-                )
-                today_recipe = await self._async_fetch_today_recipe(today)
-            except StyrApiError as err:
-                _LOGGER.debug("Partial refresh for meal plan failed: %s", err)
-                return
-            self.async_set_updated_data(
-                replace(
-                    self.data,
-                    meal_plan=meal_plan,
-                    today=today,
-                    today_recipe=today_recipe,
-                )
-            )
-
-    async def async_refresh_recipes(self) -> None:
-        """Refresh recipes, today overview, and today's recipe immediately."""
-        async with self._refresh_lock:
-            try:
-                recipes, today = await asyncio.gather(
-                    self.client.async_get_recipes(),
-                    self.client.async_get_today(expiring_days=self.expiring_soon_days),
-                )
-                today_recipe = await self._async_fetch_today_recipe(today)
-            except StyrApiError as err:
-                _LOGGER.debug("Partial refresh for recipes failed: %s", err)
-                return
-            self.async_set_updated_data(
-                replace(
-                    self.data,
-                    recipes=recipes,
-                    today=today,
-                    today_recipe=today_recipe,
-                )
-            )
-
-    async def async_refresh_today(self) -> None:
-        """Refresh today overview immediately."""
-        async with self._refresh_lock:
-            try:
-                today = await self.client.async_get_today(
-                    expiring_days=self.expiring_soon_days
-                )
-            except StyrApiError as err:
-                _LOGGER.debug("Partial refresh for today failed: %s", err)
-                return
-            self.async_set_updated_data(replace(self.data, today=today))
