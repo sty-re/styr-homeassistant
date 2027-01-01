@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6
+
+- If you run Styr 0.3.6 or later in Docker, enter its address in Home Assistant and leave the API key blank. Open the link, compare the six-digit number in both apps and approve the connection in Styr. Confirm in Home Assistant within five minutes.
+
 ## 0.3.5
 
 - If Pleje or Kvit was still starting when you opened **Einstellungen › Verbindungen**, reopen it once both apps are running. Styr looks again right away instead of waiting a minute.
