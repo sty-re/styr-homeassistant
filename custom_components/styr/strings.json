@@ -3,15 +3,19 @@
     "step": {
       "user": {
         "title": "Connect to Styr",
-        "description": "Enter the URL of your Styr instance and an API key with the 'haushalt' scope (created in Styr under Settings > Shortcuts).",
+        "description": "Enter the address of Styr. Leave the API key blank to approve the connection in Styr.",
         "data": {
           "url": "URL",
           "api_key": "API key"
         },
         "data_description": {
           "url": "Base URL of your Styr instance, e.g. {example_url}",
-          "api_key": "Bearer key starting with styr_ (scope: haushalt)"
+          "api_key": "Alternatively, create a key with the haushalt scope in Styr under Settings > Shortcuts."
         }
+      },
+      "pair": {
+        "title": "Approve the connection in Styr",
+        "description": "[Open Styr]({url}) and compare the number with **{user_code}**. Select **Erlauben** (allow) only if the numbers match. Then continue here.\n\nIf you use a different address in your browser, open Styr there and enter the number under **Home Assistant**. It is valid for five minutes."
       },
       "hassio_confirm": {
         "title": "Discovered Styr app",
@@ -41,7 +45,13 @@
       "invalid_url": "Please enter a valid http:// or https:// URL.",
       "redirected": "This address redirects. Enter the address it leads to, usually with https instead of http. If it leads to a sign-in page in front of Styr, use an address without that page.",
       "redirected_reauth": "The address of Styr redirects. Under Reconfigure, enter the one it leads to, usually with https instead of http.",
-      "unknown": "Unexpected error occurred."
+      "unknown": "Unexpected error occurred.",
+      "pair_pending": "Still waiting for approval. Compare the number in Styr and select “Erlauben” (allow), then continue here.",
+      "pair_expired": "The request expired, was declined or has already been used. Leave the API key blank to request a new number.",
+      "pair_denied": "Styr could not create a key. Check your permissions and the number of keys in Styr.",
+      "pair_rate_limit": "Too many requests. Wait a little and try again.",
+      "pair_unsupported": "Approval is unavailable at this address. Update Styr or enter an API key.",
+      "pair_invalid": "Styr returned an invalid response. Check the address or enter an API key."
     },
     "abort": {
       "already_configured": "This Styr instance is already configured.",

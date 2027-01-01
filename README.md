@@ -42,7 +42,12 @@ If you already run Styr outside of Home Assistant (for example with Docker Compo
 1. If using the Styr app, disable `install_integration` in the app configuration first.
 2. [![Open this integration in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=sty-re&repository=styr-homeassistant&category=integration) or go to **Settings → Marketplace**, select **Add from link**, and enter `https://github.com/sty-re/styr-homeassistant`. The Marketplace asks you to connect GitHub first if you haven't done that yet.
 3. Open **Styr** in the list and install it.
-4. Enter your Styr URL and an API key with scope `haushalt` (created in Styr under **Einstellungen → Kurzbefehle**). If the setup does not open by itself, go to **Settings → Devices & Services → Add Integration → Styr**.
+4. If setup does not open automatically, go to **Settings → Devices & Services → Add Integration → Styr**.
+5. Enter the address Home Assistant uses to reach Styr, for example `https://styr.example.net`. Leave **API key** blank.
+6. Open the link in Home Assistant. If you use a different address in your browser, open Styr there and enter the six-digit number under **Home Assistant**.
+7. Compare the numbers. Only if they match, select **Erlauben** (allow) in Styr. Then continue in Home Assistant. The number expires after five minutes.
+
+If your version of Styr does not support approval, update it or enter an API key in step 5. Create one with the `haushalt` scope under **Einstellungen → Kurzbefehle** in Styr.
 
 On an older Home Assistant, from 2026.9 on, copy `custom_components/styr` into the folder `custom_components` of your configuration, restart Home Assistant, and continue with step 4.
 

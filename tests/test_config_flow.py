@@ -207,7 +207,7 @@ async def test_user_flow_errors_and_recovery(
         for key in result2["data_schema"].schema
         if key.description
     }
-    assert suggestions == {CONF_URL: url}
+    assert suggestions == ({} if expected_error == "invalid_url" else {CONF_URL: url})
 
     # Recover on retry
     aioclient_mock.clear_requests()
@@ -745,6 +745,12 @@ def test_every_flow_error_is_translated() -> None:
     server = {"cannot_connect", "insufficient_scope", "invalid_auth", "redirected", "unknown"}
     for texts in (english, german):
         assert texts["error"].keys() == server | {
+            "pair_denied",
+            "pair_expired",
+            "pair_invalid",
+            "pair_pending",
+            "pair_rate_limit",
+            "pair_unsupported",
             "app_cannot_connect",
             "invalid_url",
             "redirected_reauth",

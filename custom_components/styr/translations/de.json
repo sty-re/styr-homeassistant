@@ -3,15 +3,19 @@
     "step": {
       "user": {
         "title": "Mit Styr verbinden",
-        "description": "Gib die Adresse deiner Styr-Instanz und einen API-Schlüssel mit dem Bereich „Haushalt“ ein (in Styr unter Einstellungen › Kurzbefehle anlegen).",
+        "description": "Gib die Adresse von Styr ein. Lass das Schlüsselfeld leer, um die Verbindung in Styr zu bestätigen.",
         "data": {
           "url": "Adresse (URL)",
           "api_key": "API-Schlüssel"
         },
         "data_description": {
           "url": "Basisadresse deiner Styr-Instanz, z. B. {example_url}",
-          "api_key": "Schlüssel beginnend mit styr_ (Bereich: haushalt)"
+          "api_key": "Alternativ kannst du in Styr unter Einstellungen › Kurzbefehle einen Schlüssel für den Haushalt anlegen."
         }
+      },
+      "pair": {
+        "title": "Verbindung in Styr bestätigen",
+        "description": "[Styr öffnen]({url}) und die Zahl mit **{user_code}** vergleichen. Tippe nur bei gleicher Zahl auf **Erlauben**. Gehe dann hier weiter.\n\nÖffnest du Styr im Browser unter einer anderen Adresse, gib dort unter **Home Assistant** die Zahl ein. Sie gilt fünf Minuten."
       },
       "hassio_confirm": {
         "title": "Styr-App gefunden",
@@ -41,7 +45,13 @@
       "invalid_url": "Bitte eine gültige http://- oder https://-Adresse eingeben.",
       "redirected": "Diese Adresse leitet weiter. Gib die Adresse ein, zu der sie führt, meist mit https statt http. Führt sie zu einer Anmeldeseite vor Styr, nimm eine Adresse ohne diese Seite.",
       "redirected_reauth": "Die Adresse von Styr leitet weiter. Trag unter „Neu konfigurieren“ die Adresse ein, zu der sie führt, meist mit https statt http.",
-      "unknown": "Unerwarteter Fehler."
+      "unknown": "Unerwarteter Fehler.",
+      "pair_pending": "Die Bestätigung fehlt noch. Vergleiche die Zahl in Styr und tippe dort auf „Erlauben“. Gehe dann hier weiter.",
+      "pair_expired": "Die Anfrage ist abgelaufen, wurde abgelehnt oder schon verwendet. Lass das Schlüsselfeld leer, um eine neue Zahl anzufordern.",
+      "pair_denied": "Styr konnte keinen Schlüssel erstellen. Prüfe deine Berechtigung und die Anzahl der Schlüssel in Styr.",
+      "pair_rate_limit": "Zu viele Anfragen. Warte kurz und versuche es erneut.",
+      "pair_unsupported": "An dieser Adresse ist keine Bestätigung möglich. Aktualisiere Styr oder gib einen Schlüssel ein.",
+      "pair_invalid": "Die Antwort von Styr ist ungültig. Prüfe die Adresse oder gib einen Schlüssel ein."
     },
     "abort": {
       "already_configured": "Diese Styr-Instanz ist bereits eingerichtet.",

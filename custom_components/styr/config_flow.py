@@ -54,6 +54,7 @@ from .const import (
 )
 from .helpers import normalize_url
 from .models import StyrInfo
+from .pairing import Pairing, PairingError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -61,6 +62,13 @@ URL_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.URL))
 API_KEY_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 USER_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_URL): URL_SELECTOR,
+        vol.Optional(CONF_API_KEY): API_KEY_SELECTOR,
+    }
+)
+
+RECONFIGURE_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_URL): URL_SELECTOR,
         vol.Required(CONF_API_KEY): API_KEY_SELECTOR,
@@ -125,6 +133,8 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
     MINOR_VERSION = 1
 
+    _pairing: Pairing
+
     def __init__(self) -> None:
         """Initialize the config flow."""
         self._hassio_url: str | None = None
@@ -149,50 +159,81 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
             return None, "redirected_reauth" if self.source == SOURCE_REAUTH else "redirected"
         except StyrApiError:
             return None, "cannot_connect"
-        except Exception:
-            _LOGGER.exception("Unexpected error while connecting to Styr at %s", url)
+        except Exception as err:
+            # The exception text may contain credentials.
+            _LOGGER.error(  # noqa: TRY400
+                "Unexpected %s while connecting to Styr at %s", type(err).__name__, url
+            )
             return None, "unknown"
         return info, None
 
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Handle manual configuration by URL and API key."""
-        errors: dict[str, str] = {}
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Connect by address, optionally with an existing key."""
+        if user_input is None:
+            return self._show_user(None, {})
+        url = normalize_url(user_input[CONF_URL])
+        if url is None:
+            return self._show_user(None, {CONF_URL: "invalid_url"})
+        if api_key := user_input.get(CONF_API_KEY, "").strip():
+            return await self._async_use_key(url, api_key)
 
-        if user_input is not None:
-            normalized_url = normalize_url(str(user_input[CONF_URL]))
-            api_key = str(user_input[CONF_API_KEY]).strip()
-            if normalized_url is None:
-                errors[CONF_URL] = "invalid_url"
-            else:
-                info, error = await self._async_validate_connection(normalized_url, api_key)
-                if error is not None or info is None:
-                    errors["base"] = error or "unknown"
-                else:
-                    # A waiting discovery must not keep the user from adding Styr by hand
-                    await self.async_set_unique_id(info.instanz_id, raise_on_progress=False)
-                    self._abort_if_unique_id_configured()
-                    return self.async_create_entry(
-                        title=_entry_title(info),
-                        data={
-                            CONF_URL: normalized_url,
-                            CONF_API_KEY: api_key,
-                        },
-                    )
+        self._async_abort_entries_match({CONF_URL: url})
+        try:
+            self._pairing = await Pairing.async_start(async_get_clientsession(self.hass), url)
+        except PairingError as err:
+            return self._show_user(url, {"base": str(err)})
+        return await self.async_step_pair()
 
+    async def _async_use_key(self, url: str, api_key: str) -> ConfigFlowResult:
+        """Check both manual and approved keys before continuing setup."""
+        info, error = await self._async_validate_connection(url, api_key)
+        if error is not None or info is None:
+            return self._show_user(url, {"base": error or "unknown"})
+        # A waiting discovery must not keep the user from adding Styr by hand
+        await self.async_set_unique_id(info.instanz_id, raise_on_progress=False)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=_entry_title(info), data={CONF_URL: url, CONF_API_KEY: api_key}
+        )
+
+    def _show_user(self, url: str | None, errors: dict[str, str]) -> ConfigFlowResult:
+        """Only suggest the validated address, never the key."""
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(
-                USER_SCHEMA, {CONF_URL: user_input[CONF_URL]} if user_input else None
+                USER_SCHEMA, {CONF_URL: url} if url else None
             ),
             errors=errors,
             description_placeholders={"example_url": EXAMPLE_URL},
         )
 
-    async def async_step_hassio(
-        self, discovery_info: HassioServiceInfo
-    ) -> ConfigFlowResult:
+    async def async_step_pair(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Wait for the user to confirm the same number in the app."""
+        pairing = self._pairing
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._async_abort_entries_match({CONF_URL: pairing.url})
+            try:
+                api_key = await pairing.async_redeem(async_get_clientsession(self.hass))
+            except PairingError as err:
+                errors["base"] = str(err)
+                if errors["base"] not in ("pair_pending", "pair_rate_limit", "cannot_connect"):
+                    del self._pairing
+                    return self._show_user(pairing.url, errors)
+            else:
+                del self._pairing
+                return await self._async_use_key(pairing.url, api_key)
+
+        return self.async_show_form(
+            step_id="pair",
+            errors=errors,
+            description_placeholders={
+                "user_code": pairing.user_code,
+                "url": f"{pairing.url}/home-assistant?code={pairing.user_code}",
+            },
+        )
+
+    async def async_step_hassio(self, discovery_info: HassioServiceInfo) -> ConfigFlowResult:
         """Handle discovery from the Styr Home Assistant app (Supervisor add-on)."""
         config = discovery_info.config
         raw_url = config.get("url")
@@ -282,9 +323,7 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
             },
         )
 
-    async def async_step_reauth(
-        self, entry_data: Mapping[str, Any]
-    ) -> ConfigFlowResult:
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """Initiate re-authentication when the API key is rejected or revoked."""
         return await self.async_step_reauth_confirm()
 
@@ -344,10 +383,12 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
                         },
                     )
 
-        suggested = {CONF_URL: (user_input or reconfigure_entry.data)[CONF_URL]}
+        url = normalize_url((user_input or reconfigure_entry.data)[CONF_URL])
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, suggested),
+            data_schema=self.add_suggested_values_to_schema(
+                RECONFIGURE_SCHEMA, {CONF_URL: url} if url else None
+            ),
             errors=errors,
         )
 
@@ -361,9 +402,7 @@ class StyrConfigFlow(ConfigFlow, domain=DOMAIN):
 class StyrOptionsFlow(OptionsFlowWithReload):
     """Handle Styr options with automatic entry reload on save."""
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage Styr integration options."""
         if user_input is not None:
             return self.async_create_entry(
