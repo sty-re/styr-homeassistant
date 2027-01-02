@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.10
+
+- If you cancel while Styr is still saving a scanned code, you can fill in the next one right away. The fields used to stay locked for up to 15 seconds.
+- If a new name already exists and you cancel, Styr asks before discarding what you typed.
+- A double tap no longer hits a button in the first sheet you open after loading a page.
+
 ## 0.3.9
 
 **If you limited what Home Assistant may read or change in Styr since 0.3.7**, set it again under **Einstellungen › Siri und Kurzbefehle**. Styr didn't save your choice, so the key kept its previous permissions.
