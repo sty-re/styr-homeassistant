@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.9
+
+**If you limited what Home Assistant may read or change in Styr since 0.3.7**, set it again under **Einstellungen › Siri und Kurzbefehle**. Styr didn't save your choice, so the key kept its previous permissions.
+
+- Sheets follow your finger and ask before discarding what you entered.
+- Names and amounts stay readable at the largest text size.
+- Main buttons stay bold in dark mode and turn grey while waiting. ⌘F and Ctrl+F jump to search.
+- VoiceOver announces changes and scans once.
+- Styr repairs names from Home Assistant whose special characters were saved incorrectly.
+
 ## 0.3.7
 
 New connections start with daily counts. Under **Einstellungen › Kurzbefehle** in Styr, choose what to share from the shopping list, pantry, meal plan, recipes and cooking sessions. Allow changes separately. Existing keys keep their permissions.

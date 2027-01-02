@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-ARG STYR_IMAGE=ghcr.io/sty-re/styr:0.3.7
+ARG STYR_IMAGE=ghcr.io/sty-re/styr:0.3.9
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24
 
 FROM ${STYR_IMAGE} AS styr
@@ -8,7 +8,7 @@ FROM ${STYR_IMAGE} AS styr
 FROM ${BUILD_FROM}
 
 ARG BUILD_ARCH=amd64
-ARG BUILD_VERSION=0.3.7
+ARG BUILD_VERSION=0.3.9
 
 ENV NODE_ENV=production \
     TZ=Europe/Berlin
